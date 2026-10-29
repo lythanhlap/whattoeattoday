@@ -17,6 +17,7 @@ const categories = [
   { name: 'Món chay', slug: 'mon-chay', description: 'Công thức không sử dụng thịt cá.' },
   { name: 'Bữa sáng', slug: 'bua-sang', description: 'Món ăn bắt đầu ngày mới.' },
   { name: 'Tráng miệng & đồ uống', slug: 'trang-mieng', description: 'Chè, bánh ngọt và đồ uống.' },
+  { name: 'Món Âu', slug: 'mon-au', description: 'Món Ý, Pháp, Tây Ban Nha, Anh và các nước châu Âu.' },
 ];
 
 const tags = [
@@ -30,6 +31,9 @@ const tags = [
   { name: 'Món Huế', slug: 'mon-hue' },
   { name: 'Món Nam Bộ', slug: 'mon-nam-bo' },
   { name: 'Món miền Tây', slug: 'mien-tay' },
+  { name: 'Món Âu', slug: 'mon-au' },
+  { name: 'Món Ý', slug: 'mon-y' },
+  { name: 'Món Pháp', slug: 'mon-phap' },
 ];
 
 // Placeholder recipes from the first seed version, replaced by the dish catalogue.
