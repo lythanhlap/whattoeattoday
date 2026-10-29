@@ -12,7 +12,39 @@
     "sourcePage": "https://commons.wikimedia.org/wiki/File:Ph%E1%BB%9F_b%C3%B2,_C%E1%BA%A7u_Gi%E1%BA%A5y,_H%C3%A0_N%E1%BB%99i.jpg",
     "credit": "Codename5281",
     "license": "CC BY-SA 3.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "gallery": [
+      {
+        "publicId": "recipe-community/seed/dishes/pho-bo-gallery-1",
+        "secureUrl": "https://res.cloudinary.com/mwthbhip/image/upload/v1793260586/recipe-community/seed/dishes/pho-bo-gallery-1.jpg",
+        "format": "jpg",
+        "bytes": 811671,
+        "width": 1920,
+        "height": 1440,
+        "wikiLang": "commons",
+        "wikiTitle": "Phở bò",
+        "sourceFile": "Two bowls of phở bò with various toppings.jpg",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Two_bowls_of_ph%E1%BB%9F_b%C3%B2_with_various_toppings.jpg",
+        "credit": "GiveMeMollusks",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+      },
+      {
+        "publicId": "recipe-community/seed/dishes/pho-bo-gallery-2",
+        "secureUrl": "https://res.cloudinary.com/mwthbhip/image/upload/v1793260589/recipe-community/seed/dishes/pho-bo-gallery-2.jpg",
+        "format": "jpg",
+        "bytes": 617694,
+        "width": 1920,
+        "height": 1446,
+        "wikiLang": "commons",
+        "wikiTitle": "Phở bò",
+        "sourceFile": "Beef noodle soup (Phở bò) - Pho Hanoi Authentic 2024-12-01.jpg",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Beef_noodle_soup_(Ph%E1%BB%9F_b%C3%B2)_-_Pho_Hanoi_Authentic_2024-12-01.jpg",
+        "credit": "Andy Li",
+        "license": "CC0",
+        "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+      }
+    ]
   },
   "pho-ga": {
     "publicId": "recipe-community/seed/dishes/pho-ga",
@@ -57,7 +89,39 @@
     "sourcePage": "https://commons.wikimedia.org/wiki/File:B%C3%BAn_ch%E1%BA%A3_Th%E1%BB%A5y_Khu%C3%AA.jpg",
     "credit": "Viethavvh",
     "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "gallery": [
+      {
+        "publicId": "recipe-community/seed/dishes/bun-cha-gallery-1",
+        "secureUrl": "https://res.cloudinary.com/mwthbhip/image/upload/v1793260592/recipe-community/seed/dishes/bun-cha-gallery-1.jpg",
+        "format": "jpg",
+        "bytes": 54276,
+        "width": 720,
+        "height": 481,
+        "wikiLang": "commons",
+        "wikiTitle": "Bún chả",
+        "sourceFile": "Bun cha.jpg",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Bun_cha.jpg",
+        "credit": "tuhang",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+      },
+      {
+        "publicId": "recipe-community/seed/dishes/bun-cha-gallery-2",
+        "secureUrl": "https://res.cloudinary.com/mwthbhip/image/upload/v1793260596/recipe-community/seed/dishes/bun-cha-gallery-2.jpg",
+        "format": "jpg",
+        "bytes": 389889,
+        "width": 1920,
+        "height": 1277,
+        "wikiLang": "commons",
+        "wikiTitle": "Bún chả",
+        "sourceFile": "Bun cha hanoi.jpg",
+        "sourcePage": "https://commons.wikimedia.org/wiki/File:Bun_cha_hanoi.jpg",
+        "credit": "stu_spivack",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+      }
+    ]
   },
   "bun-rieu-cua": {
     "publicId": "recipe-community/seed/dishes/bun-rieu-cua",

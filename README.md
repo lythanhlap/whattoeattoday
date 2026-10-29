@@ -169,7 +169,7 @@ The local seed includes an editor account (`seed@bepnha.local` / `seed-password-
 
 User-uploaded images are uploaded directly to Cloudinary using signed upload parameters. The API stores ownership and lifecycle metadata in `media_assets`. Upload purposes use separate folders, including recipes, Cooksnaps, avatars, challenges, and editorial banners. Seed dish images live under `recipe-community/seed/dishes`.
 
-The seed reads the checked-in `server/prisma/data/dish-images.json` manifest, so seeding does not need to download images. To fetch or refresh Wikimedia Commons images (requires Cloudinary credentials), run from `server`:
+The seed reads the checked-in `server/prisma/data/dish-images.json` manifest, so seeding does not need to download images. A dish can have one cover and up to six gallery images. The fetch script keeps the existing cover and uploads curated gallery files from `GALLERY_FILES` in `server/prisma/fetch-dish-images.mjs`; add only Commons photos that clearly show the dish. To fetch or refresh Wikimedia Commons images (requires Cloudinary credentials), run from `server`:
 
 ```bash
 node --env-file=.env prisma/fetch-dish-images.mjs
@@ -177,7 +177,7 @@ node --env-file=.env prisma/fetch-dish-images.mjs --refresh
 node --env-file=.env prisma/fetch-dish-images.mjs --only=pho-bo
 ```
 
-The manifest records each image's source, author, and license. The media cleanup worker can run with `npm run worker:media-cleanup --workspace server` or through Docker Compose.
+The manifest records each cover and gallery image's source, author, and license. Gallery files use stable Cloudinary IDs such as `pho-bo-gallery-1`, and running the fetch script and seed again updates the same assets and recipe gallery rows. The media cleanup worker can run with `npm run worker:media-cleanup --workspace server` or through Docker Compose.
 
 ## Quality checks
 

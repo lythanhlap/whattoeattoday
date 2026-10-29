@@ -1,10 +1,10 @@
-// Resolves a real photo for every seeded dish from Wikipedia/Wikimedia Commons
+// Resolves sourced cover and optional gallery photos from Wikipedia/Wikimedia Commons
 // and uploads it to the project's Cloudinary account.
 //
 // Usage: node --env-file=.env prisma/fetch-dish-images.mjs [--refresh] [--only slug-a,slug-b]
 //
 // The result (public URL + author/licence) is written to data/dish-images.json,
-// which seed.js reads to attach cover images without doing any network calls.
+// which seed.js reads to attach cover and gallery images without network calls.
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -75,6 +75,16 @@ const MANUAL_FILES = {
   'banh-trang-nuong': 'Pizzabanhtrangnuong1.jpg',
   'canh-bun': 'Tô bún riêu (canh bún) ng12th8n2022 (1).jpg',
   'dau-phu-sot-ca-chua': 'Dau sot ca, tofu stuffed with pork, in tomato sauce.jpg',
+};
+
+// Curated Commons files. Add only photos that clearly depict the named dish.
+// The cover keeps its existing public ID; gallery photos use stable numbered IDs.
+const GALLERY_FILES = {
+  'pho-bo': [
+    'Two bowls of phở bò with various toppings.jpg',
+    'Beef noodle soup (Phở bò) - Pho Hanoi Authentic 2024-12-01.jpg',
+  ],
+  'bun-cha': ['Bun cha.jpg', 'Bun cha hanoi.jpg'],
 };
 
 const args = process.argv.slice(2);
@@ -175,11 +185,13 @@ async function imageInfo(lang, file) {
   const info = data.query?.pages?.[0]?.imageinfo?.[0];
   if (!info) return null;
   const meta = info.extmetadata ?? {};
+  const license = stripHtml(meta.LicenseShortName?.value);
+  if (!/^(CC0|CC BY(?:-SA)?(?:\s|$)|Public domain)/i.test(license)) return null;
   return {
     url: info.thumburl || info.url,
     sourcePage: info.descriptionurl,
     credit: stripHtml(meta.Artist?.value) || 'Wikimedia Commons contributors',
-    license: stripHtml(meta.LicenseShortName?.value) || 'Free licence on Wikimedia Commons',
+    license,
     licenseUrl: meta.LicenseUrl?.value || '',
   };
 }
@@ -241,50 +253,62 @@ async function main() {
 
   for (const [index, dish] of targets.entries()) {
     const label = `[${index + 1}/${targets.length}] ${dish.title} (${dish.slug})`;
-    if (!refresh && manifest[dish.slug]?.secureUrl) {
-      skipped += 1;
-      console.log(`${label}: cached`);
-      continue;
-    }
-    try {
-      const resolved = await resolveImage(dish);
-      if (!resolved) {
-        failed.push(dish.slug);
-        console.log(`${label}: no image found`);
+    const galleryFiles = GALLERY_FILES[dish.slug] ?? [];
+    if (galleryFiles.length > 6) throw new Error(`Too many gallery files for ${dish.slug}`);
+    const candidates = [
+      { cover: true, file: null, publicId: dish.slug },
+      ...galleryFiles.map((file, index) => ({ cover: false, file, index, publicId: `${dish.slug}-gallery-${index + 1}` })),
+    ];
+    for (const candidate of candidates) {
+      const existing = candidate.cover
+        ? manifest[dish.slug]
+        : manifest[dish.slug]?.gallery?.find((image) => image.publicId === `${UPLOAD_FOLDER}/${candidate.publicId}` && image.sourceFile === candidate.file);
+      if (!refresh && existing?.secureUrl) {
+        skipped += 1;
         continue;
       }
-      const info = await imageInfo(resolved.lang, resolved.file);
-      if (!info?.url) {
-        failed.push(dish.slug);
-        console.log(`${label}: no image metadata`);
-        continue;
+      try {
+        const resolved = candidate.cover
+          ? await resolveImage(dish)
+          : { lang: 'commons', pageTitle: dish.title, file: candidate.file };
+        if (!resolved) throw new Error('No matching image found');
+        const info = await imageInfo(resolved.lang, resolved.file);
+        if (!info?.url) throw new Error('Missing image metadata or supported free license');
+        const downloaded = await downloadImage(info.url);
+        if (!downloaded.type.startsWith('image/')) throw new Error('Wikimedia file is not an image');
+        const uploaded = await uploadToCloudinary(downloaded, candidate.publicId);
+        const entry = {
+          publicId: `${UPLOAD_FOLDER}/${candidate.publicId}`,
+          secureUrl: uploaded.secureUrl,
+          format: uploaded.format,
+          bytes: uploaded.bytes,
+          width: uploaded.width,
+          height: uploaded.height,
+          wikiLang: resolved.lang,
+          wikiTitle: resolved.pageTitle,
+          sourceFile: resolved.file,
+          sourcePage: info.sourcePage,
+          credit: info.credit,
+          license: info.license,
+          licenseUrl: info.licenseUrl,
+        };
+        if (candidate.cover) {
+          manifest[dish.slug] = { ...manifest[dish.slug], ...entry };
+        } else {
+          const current = manifest[dish.slug] ?? {};
+          const gallery = [...(current.gallery ?? [])];
+          gallery[candidate.index] = entry;
+          manifest[dish.slug] = { ...current, gallery };
+        }
+        saveManifest();
+        ok += 1;
+        console.log(`${label} ${candidate.cover ? 'cover' : candidate.publicId}: ${resolved.file} — ${info.credit} (${info.license})`);
+      } catch (error) {
+        failed.push(`${dish.slug}/${candidate.publicId}`);
+        console.log(`${label} ${candidate.publicId}: ERROR ${error.message}`);
       }
-      const publicId = dish.slug;
-      const downloaded = await downloadImage(info.url);
-      const uploaded = await uploadToCloudinary(downloaded, publicId);
-      manifest[dish.slug] = {
-        publicId: `${UPLOAD_FOLDER}/${publicId}`,
-        secureUrl: uploaded.secureUrl,
-        format: uploaded.format,
-        bytes: uploaded.bytes,
-        width: uploaded.width,
-        height: uploaded.height,
-        wikiLang: resolved.lang,
-        wikiTitle: resolved.pageTitle,
-        sourceFile: resolved.file,
-        sourcePage: info.sourcePage,
-        credit: info.credit,
-        license: info.license,
-        licenseUrl: info.licenseUrl,
-      };
-      saveManifest();
-      ok += 1;
-      console.log(`${label}: ${resolved.pageTitle} — ${info.credit} (${info.license})`);
-    } catch (error) {
-      failed.push(dish.slug);
-      console.log(`${label}: ERROR ${error.message}`);
+      await delay(250);
     }
-    await delay(250);
   }
 
   console.log(`\nDone. uploaded=${ok} cached=${skipped} failed=${failed.length}`);

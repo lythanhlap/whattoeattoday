@@ -49,10 +49,10 @@ function totalMinutes(dish) {
   return (dish.prep ?? 0) + (dish.cook ?? 0);
 }
 
-async function ensureCoverImage(dish, ownerId) {
-  const image = dishImages[dish.slug];
-  if (!image?.secureUrl) return { id: null, hasImage: false };
-  const providerPublicId = image.publicId || `recipe-community/seed/dishes/${dish.slug}`;
+async function ensureImage(image, ownerId, fallbackPublicId) {
+  if (!image?.secureUrl) return null;
+  const providerPublicId = image.publicId || fallbackPublicId;
+  if (!providerPublicId) throw new Error('Seed image is missing a public ID');
   const asset = await prisma.mediaAsset.upsert({
     where: { providerPublicId },
     update: {
@@ -73,7 +73,7 @@ async function ensureCoverImage(dish, ownerId) {
       attachedAt: new Date(),
     },
   });
-  return { id: asset.id, hasImage: true };
+  return asset.id;
 }
 
 async function removeLegacyRecipes(authorId) {
@@ -133,10 +133,19 @@ async function main() {
 
   const seededRecipes = [];
   let withCover = 0;
+  let galleryCount = 0;
   for (const [index, dish] of dishes.entries()) {
     const { ingredients, steps, tags: tagSlugs = [], ...data } = dish;
-    const cover = await ensureCoverImage(dish, user.id);
-    if (cover.hasImage) withCover += 1;
+    const images = dishImages[dish.slug];
+    const coverId = await ensureImage(images, user.id, `recipe-community/seed/dishes/${dish.slug}`);
+    if (coverId) withCover += 1;
+    const gallery = (images?.gallery ?? []).filter((image) => image?.secureUrl);
+    if (gallery.length > 6) throw new Error(`Too many gallery images for ${dish.slug}`);
+    const galleryIds = [];
+    for (const image of gallery) galleryIds.push(await ensureImage(image, user.id));
+    if (new Set([coverId, ...galleryIds].filter(Boolean)).size !== Number(Boolean(coverId)) + galleryIds.length) {
+      throw new Error(`Duplicate seed images for ${dish.slug}`);
+    }
 
     const publishedAt = new Date(Date.now() - index * 90 * 60 * 1000);
     const recipeData = {
@@ -144,7 +153,7 @@ async function main() {
       slug: data.slug,
       description: data.description,
       categoryId: categoryMap[data.category]?.id ?? null,
-      coverImageId: cover.id,
+      coverImageId: coverId,
       prepTimeMinutes: data.prep ?? null,
       cookTimeMinutes: data.cook ?? null,
       totalTimeMinutes: totalMinutes(data),
@@ -168,6 +177,12 @@ async function main() {
       await transaction.recipeIngredient.deleteMany({ where: { recipeId: saved.id } });
       await transaction.recipeStep.deleteMany({ where: { recipeId: saved.id } });
       await transaction.recipeTag.deleteMany({ where: { recipeId: saved.id } });
+      await transaction.recipeImage.deleteMany({ where: { recipeId: saved.id } });
+      if (galleryIds.length) {
+        await transaction.recipeImage.createMany({
+          data: galleryIds.map((mediaAssetId, sortOrder) => ({ recipeId: saved.id, mediaAssetId, sortOrder })),
+        });
+      }
       await transaction.recipeIngredient.createMany({
         data: ingredients.map(([displayName, quantity, unit], sortOrder) => ({
           displayName,
@@ -193,6 +208,7 @@ async function main() {
       }
       return saved;
     });
+    galleryCount += galleryIds.length;
     seededRecipes.push(seeded);
   }
 
@@ -220,7 +236,7 @@ async function main() {
     });
   }
 
-  console.log(`Seeded ${categories.length} categories, ${tags.length} tags, ${dishes.length} dishes (${withCover} with cover images) and 1 challenge.`);
+  console.log(`Seeded ${categories.length} categories, ${tags.length} tags, ${dishes.length} dishes (${withCover} covers, ${galleryCount} gallery images) and 1 challenge.`);
 }
 
 main().catch(async (error) => {
