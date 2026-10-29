@@ -1,3 +1,4 @@
+import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { communityApi } from '../services/apiClient.js';
@@ -43,7 +44,7 @@ export function ModerationPage() {
   };
 
   const warn = async (author) => {
-    const text = window.prompt(`Nội dung cảnh báo gửi tới @${author.username}`);
+    const text = window.prompt(__translateUiText(`Nội dung cảnh báo gửi tới @${author.username}`));
     if (!text) return;
     setWorkingUser(author.id); setMessage(null);
     try {
@@ -55,14 +56,14 @@ export function ModerationPage() {
   };
 
   const suspend = async (author) => {
-    const daysInput = window.prompt(`Số ngày khóa tạm thời tài khoản @${author.username} (1-30)`, '7');
+    const daysInput = window.prompt(__translateUiText(`Số ngày khóa tạm thời tài khoản @${author.username} (1-30)`), '7');
     if (!daysInput) return;
     const durationDays = Number(daysInput);
     if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 30) {
       setMessage({ type: 'error', text: 'Số ngày khóa phải là số nguyên từ 1 đến 30.' });
       return;
     }
-    const reason = window.prompt('Lý do khóa tạm thời (ít nhất 5 ký tự)');
+    const reason = window.prompt(__translateUiText('Lý do khóa tạm thời (ít nhất 5 ký tự)'));
     if (!reason) return;
     setWorkingUser(author.id); setMessage(null);
     try {
@@ -78,9 +79,9 @@ export function ModerationPage() {
 
   return (
     <section className="moderation-page">
-      <p className="eyebrow">Kiểm duyệt</p>
-      <h1>Hàng đợi báo cáo</h1>
-      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{message.text}</p>}
+      <p className="eyebrow">{__translateUiText("Kiểm duyệt")}</p>
+      <h1>{__translateUiText("Hàng đợi báo cáo")}</h1>
+      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{__translateUiValue((message.text))}</p>}
       {state.reports.length ? (
         <div className="moderation-list">
           {state.reports.map((report) => {
@@ -88,31 +89,31 @@ export function ModerationPage() {
             return (
               <article className="moderation-item" key={report.id}>
                 <div>
-                  <p className="recipe-category">{report.reason} · {report.recipe ? 'RECIPE' : report.comment ? 'COMMENT' : 'COOKSNAP'}</p>
-                  <h2>{report.recipe ? <Link to={`/cong-thuc/${report.recipe.slug}`}>{targetText(report)}</Link> : targetText(report)}</h2>
-                  <p>{report.description || 'Không có mô tả thêm.'}</p>
-                  <small>Báo cáo bởi @{report.reporter.username}{author ? ` · tác giả @${author.username}` : ''}</small>
+                  <p className="recipe-category">{__translateUiValue((report.reason))}{__translateUiText(" · ")}{__translateUiValue((report.recipe ? 'RECIPE' : report.comment ? 'COMMENT' : 'COOKSNAP'))}</p>
+                  <h2>{report.recipe ? <Link to={`/cong-thuc/${report.recipe.slug}`}>{__translateUiValue((targetText(report)))}</Link> : targetText(report)}</h2>
+                  <p>{__translateUiValue((report.description || 'Không có mô tả thêm.'))}</p>
+                  <small>{__translateUiText("Báo cáo bởi @")}{__translateUiValue((report.reporter.username))}{__translateUiValue((author ? ` · tác giả @${author.username}` : ''))}</small>
                   {author && (
                     <div className="moderation-user-actions">
-                      <button className="text-button" type="button" disabled={workingUser === author.id || author.id === user?.id} onClick={() => warn(author)}>Cảnh báo tác giả</button>
-                      <button className="text-button danger-text" type="button" disabled={workingUser === author.id || author.id === user?.id} onClick={() => suspend(author)}>Khóa tạm thời</button>
+                      <button className="text-button" type="button" disabled={workingUser === author.id || author.id === user?.id} onClick={() => warn(author)}>{__translateUiText("Cảnh báo tác giả")}</button>
+                      <button className="text-button danger-text" type="button" disabled={workingUser === author.id || author.id === user?.id} onClick={() => suspend(author)}>{__translateUiText("Khóa tạm thời")}</button>
                     </div>
                   )}
                 </div>
                 <div className="moderation-actions">
-                  <button className="secondary-button" type="button" disabled={workingId === report.id} onClick={() => resolve(report.id, 'DISMISS')}>Bỏ qua</button>
-                  <button className="primary-button" type="button" disabled={workingId === report.id} onClick={() => resolve(report.id, 'HIDE')}>Ẩn nội dung</button>
-                  <button className="secondary-button" type="button" disabled={workingId === report.id} onClick={() => resolve(report.id, 'RESTORE')}>Khôi phục</button>
+                  <button className="secondary-button" type="button" disabled={workingId === report.id} onClick={() => resolve(report.id, 'DISMISS')}>{__translateUiText("Bỏ qua")}</button>
+                  <button className="primary-button" type="button" disabled={workingId === report.id} onClick={() => resolve(report.id, 'HIDE')}>{__translateUiText("Ẩn nội dung")}</button>
+                  <button className="secondary-button" type="button" disabled={workingId === report.id} onClick={() => resolve(report.id, 'RESTORE')}>{__translateUiText("Khôi phục")}</button>
                 </div>
               </article>
             );
           })}
         </div>
-      ) : <EmptyState title="Không có báo cáo đang mở"><p>Hàng đợi đã được xử lý.</p></EmptyState>}
+      ) : <EmptyState title={__translateUiText("Không có báo cáo đang mở")}><p>{__translateUiText("Hàng đợi đã được xử lý.")}</p></EmptyState>}
       {user?.role === 'ADMIN' && (
         <section className="audit-section">
-          <h2>Nhật ký hoạt động gần đây</h2>
-          {auditLogs.length ? <ul className="audit-list">{auditLogs.map((log) => <li key={log.id}><strong>{log.action}</strong><span>{log.actor.username} · {log.targetType}</span></li>)}</ul> : <p>Chưa có hoạt động nào được ghi lại.</p>}
+          <h2>{__translateUiText("Nhật ký hoạt động gần đây")}</h2>
+          {auditLogs.length ? <ul className="audit-list">{auditLogs.map((log) => <li key={log.id}><strong>{__translateUiValue((log.action))}</strong><span>{__translateUiValue((log.actor.username))}{__translateUiText(" · ")}{__translateUiValue((log.targetType))}</span></li>)}</ul> : <p>{__translateUiText("Chưa có hoạt động nào được ghi lại.")}</p>}
         </section>
       )}
     </section>

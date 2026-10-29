@@ -1,3 +1,4 @@
+import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../../lib/locale.js';
 import { Link } from 'react-router-dom';
 import { optimizedImageUrl } from '../../utils/image.js';
 import { Icon } from '../../components/Icon.jsx';
@@ -17,7 +18,7 @@ export function RecipeCard({ recipe }) {
           <img
             className="recipe-card-image"
             src={coverUrl}
-            alt={`Ảnh món ${recipe.title}`}
+            alt={__translateUiValue((`Ảnh món ${recipe.title}`))}
             loading="lazy"
             width="640"
             height="480"
@@ -25,25 +26,25 @@ export function RecipeCard({ recipe }) {
         ) : (
           <span className="recipe-card-image recipe-card-placeholder">
             <Icon name="chef" size={34} />
-            <span>{recipe.category?.name || recipe.title?.slice(0, 1) || 'Món ngon'}</span>
+            <span>{__translateUiValue((recipe.category?.name || recipe.title?.slice(0, 1) || 'Món ngon'))}</span>
           </span>
         )}
         {recipe.featured && (
-          <span className="recipe-card-badge"><Icon name="star" size={13} />Nổi bật</span>
+          <span className="recipe-card-badge"><Icon name="star" size={13} />{__translateUiText("Nổi bật")}</span>
         )}
       </Link>
 
       <div className="recipe-card-body">
-        <p className="recipe-category">{recipe.category?.name || 'Công thức nhà làm'}</p>
-        <h2><Link to={href}>{recipe.title}</Link></h2>
-        <p className="recipe-card-desc">{recipe.description || 'Một công thức dễ làm cho bữa cơm gia đình.'}</p>
+        <p className="recipe-category">{__translateUiValue((recipe.category?.name || 'Công thức nhà làm'))}</p>
+        <h2><Link to={href}>{__translateUiValue((recipe.title))}</Link></h2>
+        <p className="recipe-card-desc">{__translateUiValue((recipe.description || 'Một công thức dễ làm cho bữa cơm gia đình.'))}</p>
         <div className="recipe-card-meta">
-          <span><Icon name="clock" size={15} />{time}</span>
-          <span><Icon name="flame" size={15} />{difficulty}</span>
+          <span><Icon name="clock" size={15} />{__translateUiValue((time))}</span>
+          <span><Icon name="flame" size={15} />{__translateUiValue((difficulty))}</span>
         </div>
         <div className="recipe-card-social">
-          <span><Icon name="bookmark" size={15} />{recipe.saveCount ?? 0} lượt lưu</span>
-          <span><Icon name="image" size={15} />{recipe.cookSnapCount ?? 0} ảnh đã nấu</span>
+          <span><Icon name="bookmark" size={15} />{__translateUiValue((recipe.saveCount ?? 0))}{__translateUiText(" lượt lưu")}</span>
+          <span><Icon name="image" size={15} />{__translateUiValue((recipe.cookSnapCount ?? 0))}{__translateUiText(" ảnh đã nấu")}</span>
         </div>
       </div>
     </article>

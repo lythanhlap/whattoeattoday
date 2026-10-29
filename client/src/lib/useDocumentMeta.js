@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { localizeText, useLocale } from './locale.js';
 
 function setMetaTag(attribute, key, content) {
   if (!content) return;
@@ -23,12 +24,16 @@ function setCanonical(href) {
 }
 
 export function useDocumentMeta({ title, description, url, image, type = 'website', jsonLd, noindex = false }) {
+  const { locale } = useLocale();
+  const localizedTitle = localizeText(title);
+  const localizedDescription = localizeText(description);
+
   useEffect(() => {
     const previousTitle = document.title;
-    if (title) document.title = title;
-    setMetaTag('name', 'description', description);
-    setMetaTag('property', 'og:title', title);
-    setMetaTag('property', 'og:description', description);
+    if (localizedTitle) document.title = localizedTitle;
+    setMetaTag('name', 'description', localizedDescription);
+    setMetaTag('property', 'og:title', localizedTitle);
+    setMetaTag('property', 'og:description', localizedDescription);
     setMetaTag('property', 'og:type', type);
     setMetaTag('property', 'og:url', url);
     setMetaTag('property', 'og:image', image);
@@ -48,5 +53,5 @@ export function useDocumentMeta({ title, description, url, image, type = 'websit
       document.title = previousTitle;
       if (script) script.remove();
     };
-  }, [description, image, jsonLd, noindex, title, type, url]);
+  }, [image, jsonLd, locale, localizedDescription, localizedTitle, noindex, type, url]);
 }

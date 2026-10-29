@@ -1,3 +1,4 @@
+import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
@@ -65,97 +66,97 @@ export function ProfilePage() {
     <section className="profile-page">
       <header className="profile-header">
         {profile.profile?.avatarUrl
-          ? <img className="profile-avatar" src={optimizedImageUrl(profile.profile.avatarUrl, { width: 96, height: 96 })} alt={`Ảnh đại diện của ${displayName(profile)}`} width="96" height="96" />
-          : <div className="profile-avatar profile-avatar-placeholder" aria-hidden="true">{displayName(profile).slice(0, 1)}</div>}
+          ? <img className="profile-avatar" src={optimizedImageUrl(profile.profile.avatarUrl, { width: 96, height: 96 })} alt={__translateUiValue((`Ảnh đại diện của ${displayName(profile)}`))} width="96" height="96" />
+          : <div className="profile-avatar profile-avatar-placeholder" aria-hidden="true">{__translateUiValue((displayName(profile).slice(0, 1)))}</div>}
         <div>
-          <p className="eyebrow">Hồ sơ thành viên</p>
-          <h1>{displayName(profile)}</h1>
-          <p className="author-line">@{profile.username}</p>
-          {profile.profile?.bio && <p className="lead">{profile.profile.bio}</p>}
+          <p className="eyebrow">{__translateUiText("Hồ sơ thành viên")}</p>
+          <h1>{__translateUiValue((displayName(profile)))}</h1>
+          <p className="author-line">@{__translateUiValue((profile.username))}</p>
+          {profile.profile?.bio && <p className="lead">{__translateUiValue((profile.profile.bio))}</p>}
         </div>
         <div className="profile-actions">
-          {isOwnProfile && <Link className="secondary-button button-link" to="/tai-khoan">Chỉnh sửa hồ sơ</Link>}
+          {isOwnProfile && <Link className="secondary-button button-link" to="/tai-khoan">{__translateUiText("Chỉnh sửa hồ sơ")}</Link>}
           {!isOwnProfile && accessToken && (
             <button className="primary-button" type="button" disabled={busy} onClick={toggle}>
-              {profile.isFollowing ? 'Đang theo dõi' : 'Theo dõi'}
+              {__translateUiValue((profile.isFollowing ? 'Đang theo dõi' : 'Theo dõi'))}
             </button>
           )}
-          {!isOwnProfile && !accessToken && <Link className="primary-button button-link" to="/dang-nhap">Đăng nhập để theo dõi</Link>}
+          {!isOwnProfile && !accessToken && <Link className="primary-button button-link" to="/dang-nhap">{__translateUiText("Đăng nhập để theo dõi")}</Link>}
         </div>
       </header>
 
       <div className="profile-connections">
         <section>
-          <h2>Người theo dõi <span>{profile._count.followsTo}</span></h2>
+          <h2>{__translateUiText("Người theo dõi ")}<span>{__translateUiValue((profile._count.followsTo))}</span></h2>
           {followers.length ? (
             <ul className="saved-list">
               {followers.map((item) => (
                 <li key={item.id}>
-                  <Link to={`/nguoi-dung/${item.username}`}>{displayName(item)}</Link>
-                  <span>@{item.username}</span>
+                  <Link to={`/nguoi-dung/${item.username}`}>{__translateUiValue((displayName(item)))}</Link>
+                  <span>@{__translateUiValue((item.username))}</span>
                 </li>
               ))}
             </ul>
-          ) : <p>Chưa có người theo dõi.</p>}
+          ) : <p>{__translateUiText("Chưa có người theo dõi.")}</p>}
         </section>
         <section>
-          <h2>Đang theo dõi <span>{profile._count.followsFrom}</span></h2>
+          <h2>{__translateUiText("Đang theo dõi ")}<span>{__translateUiValue((profile._count.followsFrom))}</span></h2>
           {following.length ? (
             <ul className="saved-list">
               {following.map((item) => (
                 <li key={item.id}>
-                  <Link to={`/nguoi-dung/${item.username}`}>{displayName(item)}</Link>
-                  <span>@{item.username}</span>
+                  <Link to={`/nguoi-dung/${item.username}`}>{__translateUiValue((displayName(item)))}</Link>
+                  <span>@{__translateUiValue((item.username))}</span>
                 </li>
               ))}
             </ul>
-          ) : <p>Chưa theo dõi ai.</p>}
+          ) : <p>{__translateUiText("Chưa theo dõi ai.")}</p>}
         </section>
       </div>
 
       <section className="profile-section">
-        <h2>Công thức công khai <span className="count-badge">{profile._count.recipes}</span></h2>
+        <h2>{__translateUiText("Công thức công khai ")}<span className="count-badge">{__translateUiValue((profile._count.recipes))}</span></h2>
         {profile.recipes.length
           ? <div className="recipe-grid">{profile.recipes.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />)}</div>
-          : <EmptyState title="Chưa có công thức công khai"><p>Thành viên này chưa xuất bản công thức nào.</p></EmptyState>}
+          : <EmptyState title={__translateUiText("Chưa có công thức công khai")}><p>{__translateUiText("Thành viên này chưa xuất bản công thức nào.")}</p></EmptyState>}
       </section>
 
       <section className="profile-section">
-        <h2>Ảnh đã nấu</h2>
+        <h2>{__translateUiText("Ảnh đã nấu")}</h2>
         {profile.cooksnaps?.length ? (
           <div className="cooksnap-grid">
             {profile.cooksnaps.map((cooksnap) => (
               <figure key={cooksnap.id}>
                 <img
                   src={optimizedImageUrl(cooksnap.imageUrl, { width: 480, height: 360 })}
-                  alt={`Món ${cooksnap.recipe?.title || 'đã nấu'} do ${displayName(profile)} thực hiện`}
+                  alt={__translateUiValue((`Món ${cooksnap.recipe?.title || 'đã nấu'} do ${displayName(profile)} thực hiện`))}
                   loading="lazy"
                   width="480"
                   height="360"
                 />
                 <figcaption>
-                  <Link to={`/cong-thuc/${cooksnap.recipe?.slug}`}>{cooksnap.recipe?.title}</Link>
-                  {cooksnap.caption && <span>{cooksnap.caption}</span>}
+                  <Link to={`/cong-thuc/${cooksnap.recipe?.slug}`}>{__translateUiValue((cooksnap.recipe?.title))}</Link>
+                  {cooksnap.caption && <span>{__translateUiValue((cooksnap.caption))}</span>}
                 </figcaption>
               </figure>
             ))}
           </div>
-        ) : <p>Chưa có ảnh đã nấu nào.</p>}
+        ) : <p>{__translateUiText("Chưa có ảnh đã nấu nào.")}</p>}
       </section>
 
       <section className="profile-section">
-        <h2>Bộ sưu tập công khai</h2>
+        <h2>{__translateUiText("Bộ sưu tập công khai")}</h2>
         {profile.collections?.length ? (
           <ul className="collection-grid">
             {profile.collections.map((collection) => (
               <li key={collection.id}>
-                <Link to={`/bo-suu-tap/${collection.id}`}>{collection.name}</Link>
-                <span>{collection._count?.bookmarks || 0} công thức</span>
-                {collection.description && <p>{collection.description}</p>}
+                <Link to={`/bo-suu-tap/${collection.id}`}>{__translateUiValue((collection.name))}</Link>
+                <span>{__translateUiValue((collection._count?.bookmarks || 0))}{__translateUiText(" công thức")}</span>
+                {collection.description && <p>{__translateUiValue((collection.description))}</p>}
               </li>
             ))}
           </ul>
-        ) : <p>Chưa có bộ sưu tập công khai.</p>}
+        ) : <p>{__translateUiText("Chưa có bộ sưu tập công khai.")}</p>}
       </section>
     </section>
   );

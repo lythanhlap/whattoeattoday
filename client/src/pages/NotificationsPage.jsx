@@ -1,3 +1,4 @@
+import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { notificationApi } from '../services/apiClient.js';
@@ -30,9 +31,9 @@ function relativeTime(value) {
 function NotificationBody({ item }) {
   return (
     <>
-      <strong>{item.title}</strong>
-      <span>{item.message}</span>
-      <small>{relativeTime(item.createdAt)}</small>
+      <strong>{__translateUiValue((item.title))}</strong>
+      <span>{__translateUiValue((item.message))}</span>
+      <small>{__translateUiValue((relativeTime(item.createdAt)))}</small>
     </>
   );
 }
@@ -80,13 +81,12 @@ export function NotificationsPage() {
     <section className="notifications-page">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Cập nhật</p>
-          <h1>Thông báo</h1>
-          <p className="lead">{unread ? `Bạn có ${unread} thông báo chưa đọc.` : 'Bạn đã đọc hết thông báo.'}</p>
+          <p className="eyebrow">{__translateUiText("Cập nhật")}</p>
+          <h1>{__translateUiText("Thông báo")}</h1>
+          <p className="lead">{__translateUiValue((unread ? `Bạn có ${unread} thông báo chưa đọc.` : 'Bạn đã đọc hết thông báo.'))}</p>
         </div>
         <button className="secondary-button" type="button" disabled={!unread} onClick={markAllRead}>
-          <Icon name="check" size={16} />Đánh dấu đã đọc
-        </button>
+          <Icon name="check" size={16} />{__translateUiText("Đánh dấu đã đọc\n        ")}</button>
       </div>
 
       {state.items.length ? (
@@ -99,17 +99,17 @@ export function NotificationsPage() {
                   <Icon name={TYPE_ICONS[item.type] || 'bell'} size={19} />
                 </span>
                 {item.actionUrl ? (
-                  <Link to={item.actionUrl} onClick={() => item.readAt || markRead(item.id)}>{body}</Link>
+                  <Link to={item.actionUrl} onClick={() => item.readAt || markRead(item.id)}>{__translateUiValue((body))}</Link>
                 ) : (
-                  <button type="button" onClick={() => item.readAt || markRead(item.id)}>{body}</button>
+                  <button type="button" onClick={() => item.readAt || markRead(item.id)}>{__translateUiValue((body))}</button>
                 )}
-                {!item.readAt && <span className="unread-dot" aria-label="Chưa đọc" />}
+                {!item.readAt && <span className="unread-dot" aria-label={__translateUiText("Chưa đọc")} />}
               </li>
             );
           })}
         </ul>
-      ) : <EmptyState title="Chưa có thông báo" icon="bell"><p>Hoạt động của cộng đồng sẽ xuất hiện ở đây.</p></EmptyState>}
-      {state.error && <p className="form-error" role="alert">{state.error.message}</p>}
+      ) : <EmptyState title={__translateUiText("Chưa có thông báo")} icon="bell"><p>{__translateUiText("Hoạt động của cộng đồng sẽ xuất hiện ở đây.")}</p></EmptyState>}
+      {state.error && <p className="form-error" role="alert">{__translateUiValue((state.error.message))}</p>}
     </section>
   );
 }

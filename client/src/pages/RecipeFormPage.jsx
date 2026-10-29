@@ -1,3 +1,4 @@
+import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
@@ -14,5 +15,5 @@ export function RecipeFormPage({ mode }) {
   if (state.status === 'not-found') return <NotFoundState />;
   if (state.status === 'error') return <ErrorState error={state.error} onRetry={load} />;
   const save = async (input, shouldPublish) => { setState((current) => ({ ...current, submitting: true, error: null })); try { const result = editing ? await recipeApi.update(state.recipe.id, input, accessToken) : await recipeApi.create(input, accessToken); const published = shouldPublish ? await recipeApi.publish(result.recipe.id, accessToken) : result; navigate(`/cong-thuc/${published.recipe.slug}`, { replace: true }); } catch (error) { setState((current) => ({ ...current, submitting: false, error })); } };
-  return <section className="form-page"><Link className="back-link" to="/cong-thuc">← Tất cả công thức</Link><p className="eyebrow">{editing ? 'Chỉnh sửa' : 'Đóng góp'}</p><h1>{editing ? 'Hoàn thiện công thức' : 'Viết công thức mới'}</h1><p className="lead">Lưu bản nháp bất cứ lúc nào. Khi đủ ảnh, nguyên liệu và bước làm, bạn có thể gửi công thức để duyệt.</p><RecipeForm recipe={state.recipe} categories={state.categories} tags={state.tags} isSubmitting={state.submitting} serverError={state.error} onSubmit={save} accessToken={accessToken} /></section>;
+  return <section className="form-page"><Link className="back-link" to="/cong-thuc">{__translateUiText("← Tất cả công thức")}</Link><p className="eyebrow">{__translateUiValue((editing ? 'Chỉnh sửa' : 'Đóng góp'))}</p><h1>{__translateUiValue((editing ? 'Hoàn thiện công thức' : 'Viết công thức mới'))}</h1><p className="lead">{__translateUiText("Lưu bản nháp bất cứ lúc nào. Khi đủ ảnh, nguyên liệu và bước làm, bạn có thể gửi công thức để duyệt.")}</p><RecipeForm recipe={state.recipe} categories={state.categories} tags={state.tags} isSubmitting={state.submitting} serverError={state.error} onSubmit={save} accessToken={accessToken} /></section>;
 }

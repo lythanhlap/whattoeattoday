@@ -1,3 +1,4 @@
+import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
@@ -22,7 +23,7 @@ const STATUS_LABELS = {
 };
 
 function formatDate(value) {
-  return value ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(new Date(value)) : '—';
+  return value ? new Intl.DateTimeFormat(getIntlLocale(), { dateStyle: 'short' }).format(new Date(value)) : '—';
 }
 
 export function EditorPage() {
@@ -39,21 +40,21 @@ export function EditorPage() {
   if (!isEditor) {
     return (
       <section className="editor-page">
-        <h1>Khu vực biên tập</h1>
-        <p>Bạn cần quyền biên tập viên để truy cập trang này.</p>
-        <Link className="primary-button button-link" to="/">Về trang chủ</Link>
+        <h1>{__translateUiText("Khu vực biên tập")}</h1>
+        <p>{__translateUiText("Bạn cần quyền biên tập viên để truy cập trang này.")}</p>
+        <Link className="primary-button button-link" to="/">{__translateUiText("Về trang chủ")}</Link>
       </section>
     );
   }
 
   return (
     <section className="editor-page">
-      <p className="eyebrow">Biên tập nội dung</p>
-      <h1>Duyệt công thức & quản lý nội dung biên tập</h1>
-      <div className="tab-list" role="tablist" aria-label="Khu vực biên tập">
-        <button className={tab === 'review' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'review'} onClick={() => setTab('review')}>Duyệt công thức</button>
-        <button className={tab === 'taxonomy' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'taxonomy'} onClick={() => setTab('taxonomy')}>Danh mục & tag</button>
-        <button className={tab === 'banners' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'banners'} onClick={() => setTab('banners')}>Banner trang chủ</button>
+      <p className="eyebrow">{__translateUiText("Biên tập nội dung")}</p>
+      <h1>{__translateUiText("Duyệt công thức & quản lý nội dung biên tập")}</h1>
+      <div className="tab-list" role="tablist" aria-label={__translateUiText("Khu vực biên tập")}>
+        <button className={tab === 'review' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'review'} onClick={() => setTab('review')}>{__translateUiText("Duyệt công thức")}</button>
+        <button className={tab === 'taxonomy' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'taxonomy'} onClick={() => setTab('taxonomy')}>{__translateUiText("Danh mục & tag")}</button>
+        <button className={tab === 'banners' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'banners'} onClick={() => setTab('banners')}>{__translateUiText("Banner trang chủ")}</button>
       </div>
       {tab === 'review' && <ReviewQueue accessToken={accessToken} />}
       {tab === 'taxonomy' && <TaxonomyManager accessToken={accessToken} />}
@@ -175,7 +176,7 @@ function BannerManager({ accessToken }) {
   };
 
   const remove = async (banner) => {
-    if (!window.confirm(`Xóa banner "${banner.title}"?`)) return;
+    if (!window.confirm(__translateUiText(`Xóa banner "${banner.title}"?`))) return;
     setWorking(true);
     setMessage(null);
     try {
@@ -193,42 +194,40 @@ function BannerManager({ accessToken }) {
   return (
     <div className="editor-panel">
       <div className="editor-toolbar">
-        <label>
-          Trạng thái
-          <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-            <option value="all">Tất cả</option>
-            <option value="active">Đang bật</option>
-            <option value="inactive">Đang tắt</option>
+        <label>{__translateUiText("\n          Trạng thái\n          ")}<select value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <option value="all">{__translateUiText("Tất cả")}</option>
+            <option value="active">{__translateUiText("Đang bật")}</option>
+            <option value="inactive">{__translateUiText("Đang tắt")}</option>
           </select>
         </label>
-        <button className="secondary-button" type="button" onClick={load}>Làm mới</button>
+        <button className="secondary-button" type="button" onClick={load}>{__translateUiText("Làm mới")}</button>
       </div>
-      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{message.text}</p>}
+      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{__translateUiValue((message.text))}</p>}
 
       <form className="inline-form banner-form" onSubmit={submit}>
-        <h2>{editingId ? 'Sửa banner' : 'Thêm banner'}</h2>
-        <label>Tiêu đề<input required minLength="3" maxLength="120" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
-        <label>Mô tả ngắn<input maxLength="240" value={form.subtitle} onChange={(event) => setForm({ ...form, subtitle: event.target.value })} /></label>
-        <label>Liên kết<input maxLength="500" placeholder="/cong-thuc?diet=mon-chay hoặc https://…" value={form.linkUrl} onChange={(event) => setForm({ ...form, linkUrl: event.target.value })} /></label>
-        <label>Thứ tự hiển thị<input type="number" min="0" max="999" value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: event.target.value })} /></label>
-        <label>Bắt đầu<input type="datetime-local" value={form.startsAt} onChange={(event) => setForm({ ...form, startsAt: event.target.value })} /></label>
-        <label>Kết thúc<input type="datetime-local" value={form.endsAt} onChange={(event) => setForm({ ...form, endsAt: event.target.value })} /></label>
-        <label className="checkbox-field"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />Hiển thị trên trang chủ</label>
-        <label>Ảnh banner<input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickImage} disabled={upload.status === 'uploading'} /></label>
-        {upload.status === 'uploading' && <p className="field-hint">Đang tải ảnh…</p>}
-        {upload.error && <p className="form-error">{upload.error}</p>}
-        {preview && <img className="banner-form-preview" src={preview} alt="Xem trước ảnh banner" loading="lazy" />}
+        <h2>{__translateUiValue((editingId ? 'Sửa banner' : 'Thêm banner'))}</h2>
+        <label>{__translateUiText("Tiêu đề")}<input required minLength="3" maxLength="120" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
+        <label>{__translateUiText("Mô tả ngắn")}<input maxLength="240" value={form.subtitle} onChange={(event) => setForm({ ...form, subtitle: event.target.value })} /></label>
+        <label>{__translateUiText("Liên kết")}<input maxLength="500" placeholder={__translateUiText("/cong-thuc?diet=mon-chay hoặc https://…")} value={form.linkUrl} onChange={(event) => setForm({ ...form, linkUrl: event.target.value })} /></label>
+        <label>{__translateUiText("Thứ tự hiển thị")}<input type="number" min="0" max="999" value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: event.target.value })} /></label>
+        <label>{__translateUiText("Bắt đầu")}<input type="datetime-local" value={form.startsAt} onChange={(event) => setForm({ ...form, startsAt: event.target.value })} /></label>
+        <label>{__translateUiText("Kết thúc")}<input type="datetime-local" value={form.endsAt} onChange={(event) => setForm({ ...form, endsAt: event.target.value })} /></label>
+        <label className="checkbox-field"><input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />{__translateUiText("Hiển thị trên trang chủ")}</label>
+        <label>{__translateUiText("Ảnh banner")}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickImage} disabled={upload.status === 'uploading'} /></label>
+        {upload.status === 'uploading' && <p className="field-hint">{__translateUiText("Đang tải ảnh…")}</p>}
+        {upload.error && <p className="form-error">{__translateUiValue((upload.error))}</p>}
+        {preview && <img className="banner-form-preview" src={preview} alt={__translateUiText("Xem trước ảnh banner")} loading="lazy" />}
         <div className="review-action-buttons">
-          <button className="primary-button" type="submit" disabled={working}>{editingId ? 'Lưu thay đổi' : 'Thêm banner'}</button>
-          {editingId && <button className="secondary-button" type="button" onClick={resetForm} disabled={working}>Hủy sửa</button>}
+          <button className="primary-button" type="submit" disabled={working}>{__translateUiValue((editingId ? 'Lưu thay đổi' : 'Thêm banner'))}</button>
+          {editingId && <button className="secondary-button" type="button" onClick={resetForm} disabled={working}>{__translateUiText("Hủy sửa")}</button>}
         </div>
       </form>
 
       {state.status === 'loading' && <LoadingState label="Đang tải banner..." />}
       {state.status === 'error' && <ErrorState error={state.error} onRetry={load} />}
       {state.status === 'success' && state.items.length === 0 && (
-        <EmptyState title="Chưa có banner">
-          <p>Thêm banner để giới thiệu chủ đề nấu ăn trên trang chủ.</p>
+        <EmptyState title={__translateUiText("Chưa có banner")}>
+          <p>{__translateUiText("Thêm banner để giới thiệu chủ đề nấu ăn trên trang chủ.")}</p>
         </EmptyState>
       )}
       {state.status === 'success' && state.items.length > 0 && (
@@ -237,28 +236,28 @@ function BannerManager({ accessToken }) {
             <li key={banner.id}>
               <div className="banner-row">
                 {banner.image?.secureUrl
-                  ? <img src={optimizedImageUrl(banner.image.secureUrl, { width: 160, height: 90 })} alt={`Ảnh banner ${banner.title}`} loading="lazy" width="160" height="90" />
+                  ? <img src={optimizedImageUrl(banner.image.secureUrl, { width: 160, height: 90 })} alt={__translateUiValue((`Ảnh banner ${banner.title}`))} loading="lazy" width="160" height="90" />
                   : <span className="banner-row-placeholder" aria-hidden="true" />}
                 <div>
-                  <strong>{banner.title}</strong>
-                  <small>Thứ tự {banner.sortOrder} · {banner.isActive ? 'Đang bật' : 'Đang tắt'}</small>
+                  <strong>{__translateUiValue((banner.title))}</strong>
+                  <small>{__translateUiText("Thứ tự ")}{__translateUiValue((banner.sortOrder))}{__translateUiText(" · ")}{__translateUiValue((banner.isActive ? 'Đang bật' : 'Đang tắt'))}</small>
                   {(banner.startsAt || banner.endsAt) && (
-                    <small>{formatDate(banner.startsAt)} → {formatDate(banner.endsAt)}</small>
+                    <small>{__translateUiValue((formatDate(banner.startsAt)))}{__translateUiText(" → ")}{__translateUiValue((formatDate(banner.endsAt)))}</small>
                   )}
                 </div>
               </div>
               <div className="taxonomy-actions">
                 <button className="text-button" type="button" disabled={working} onClick={() => toggleActive(banner)}>
-                  {banner.isActive ? 'Tắt' : 'Bật'}
+                  {__translateUiValue((banner.isActive ? 'Tắt' : 'Bật'))}
                 </button>
-                <button className="text-button" type="button" disabled={working} onClick={() => startEdit(banner)}>Sửa</button>
-                <button className="icon-button" type="button" aria-label={`Xóa banner ${banner.title}`} disabled={working} onClick={() => remove(banner)}>×</button>
+                <button className="text-button" type="button" disabled={working} onClick={() => startEdit(banner)}>{__translateUiText("Sửa")}</button>
+                <button className="icon-button" type="button" aria-label={__translateUiValue((`Xóa banner ${banner.title}`))} disabled={working} onClick={() => remove(banner)}>{__translateUiText("×")}</button>
               </div>
             </li>
           ))}
         </ul>
       )}
-      {state.meta && <p className="pagination-info">Trang {state.meta.page}/{state.meta.totalPages || 1} · {state.meta.total} banner</p>}
+      {state.meta && <p className="pagination-info">Trang {__translateUiValue((state.meta.page))}/{__translateUiValue((state.meta.totalPages || 1))}{__translateUiText(" · ")}{__translateUiValue((state.meta.total))} banner</p>}
     </div>
   );
 }
@@ -288,7 +287,7 @@ function ReviewQueue({ accessToken }) {
       setMessage({ type: 'error', text: 'Hãy nhập ghi chú ít nhất 5 ký tự để giải thích cho tác giả.' });
       return;
     }
-    if (action === 'APPROVE' && !window.confirm(`Duyệt và xuất bản công thức "${recipe.title}"?`)) return;
+    if (action === 'APPROVE' && !window.confirm(__translateUiText(`Duyệt và xuất bản công thức "${recipe.title}"?`))) return;
     setWorkingId(recipe.id);
     setMessage(null);
     try {
@@ -319,20 +318,18 @@ function ReviewQueue({ accessToken }) {
   return (
     <div className="editor-panel">
       <div className="editor-toolbar">
-        <label>
-          Trạng thái
-          <select value={status} onChange={(event) => setStatus(event.target.value)}>
-            {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        <label>{__translateUiText("\n          Trạng thái\n          ")}<select value={status} onChange={(event) => setStatus(event.target.value)}>
+            {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{__translateUiValue((option.label))}</option>)}
           </select>
         </label>
-        <button className="secondary-button" type="button" onClick={load}>Làm mới</button>
+        <button className="secondary-button" type="button" onClick={load}>{__translateUiText("Làm mới")}</button>
       </div>
-      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{message.text}</p>}
+      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{__translateUiValue((message.text))}</p>}
       {state.status === 'loading' && <LoadingState label="Đang tải hàng đợi duyệt..." />}
       {state.status === 'error' && <ErrorState error={state.error} onRetry={load} />}
       {state.status === 'success' && state.items.length === 0 && (
-        <EmptyState title="Không có công thức nào">
-          <p>Hàng đợi với trạng thái này đang trống.</p>
+        <EmptyState title={__translateUiText("Không có công thức nào")}>
+          <p>{__translateUiText("Hàng đợi với trạng thái này đang trống.")}</p>
         </EmptyState>
       )}
       {state.status === 'success' && state.items.length > 0 && (
@@ -341,35 +338,33 @@ function ReviewQueue({ accessToken }) {
             <article className="review-item" key={recipe.id}>
               <div className="review-item-media">
                 {recipe.coverImage?.secureUrl
-                  ? <img src={optimizedImageUrl(recipe.coverImage.secureUrl, { width: 240, height: 160 })} alt={`Ảnh món ${recipe.title}`} loading="lazy" width="240" height="160" />
-                  : <div className="recipe-card-placeholder" aria-hidden="true">{recipe.title.slice(0, 1)}</div>}
+                  ? <img src={optimizedImageUrl(recipe.coverImage.secureUrl, { width: 240, height: 160 })} alt={__translateUiValue((`Ảnh món ${recipe.title}`))} loading="lazy" width="240" height="160" />
+                  : <div className="recipe-card-placeholder" aria-hidden="true">{__translateUiValue((recipe.title.slice(0, 1)))}</div>}
               </div>
               <div className="review-item-body">
                 <div className="review-item-heading">
                   <div>
-                    <span className={`status-badge status-${recipe.status.toLowerCase()}`}>{STATUS_LABELS[recipe.status] || recipe.status}</span>
-                    <h2><Link to={`/cong-thuc/${recipe.slug}`}>{recipe.title}</Link></h2>
-                    <p>@{recipe.author?.username} · {recipe.category?.name || 'Chưa phân loại'} · cập nhật {formatDate(recipe.updatedAt)}</p>
-                    <p className="review-item-stats">{recipe.ingredients?.length || 0} nguyên liệu · {recipe.steps?.length || 0} bước · {recipe.cooksnapCount || 0} ảnh đã nấu</p>
-                    {recipe.reviewNote && <p className="review-note">Ghi chú trước đó: {recipe.reviewNote}</p>}
+                    <span className={`status-badge status-${recipe.status.toLowerCase()}`}>{__translateUiValue((STATUS_LABELS[recipe.status] || recipe.status))}</span>
+                    <h2><Link to={`/cong-thuc/${recipe.slug}`}>{__translateUiValue((recipe.title))}</Link></h2>
+                    <p>@{__translateUiValue((recipe.author?.username))}{__translateUiText(" · ")}{__translateUiValue((recipe.category?.name || 'Chưa phân loại'))}{__translateUiText(" · cập nhật ")}{__translateUiValue((formatDate(recipe.updatedAt)))}</p>
+                    <p className="review-item-stats">{__translateUiValue((recipe.ingredients?.length || 0))}{__translateUiText(" nguyên liệu · ")}{__translateUiValue((recipe.steps?.length || 0))}{__translateUiText(" bước · ")}{__translateUiValue((recipe.cooksnapCount || 0))}{__translateUiText(" ảnh đã nấu")}</p>
+                    {recipe.reviewNote && <p className="review-note">{__translateUiText("Ghi chú trước đó: ")}{__translateUiValue((recipe.reviewNote))}</p>}
                   </div>
-                  <Link className="secondary-button" to={`/cong-thuc/${recipe.slug}/chinh-sua`}>Sửa nội dung</Link>
+                  <Link className="secondary-button" to={`/cong-thuc/${recipe.slug}/chinh-sua`}>{__translateUiText("Sửa nội dung")}</Link>
                   {recipe.status === 'PUBLISHED' && (
                     <button className="secondary-button" type="button" disabled={workingId === recipe.id} onClick={() => toggleFeatured(recipe)}>
-                      {recipe.featuredAt ? 'Bỏ nổi bật' : 'Gắn nổi bật'}
+                      {__translateUiValue((recipe.featuredAt ? 'Bỏ nổi bật' : 'Gắn nổi bật'))}
                     </button>
                   )}
                 </div>
                 {['PENDING_REVIEW', 'REJECTED', 'DRAFT'].includes(recipe.status) && (
                   <div className="review-actions">
-                    <label>
-                      Ghi chú cho tác giả
-                      <textarea rows="2" maxLength="1000" value={notes[recipe.id] || ''} onChange={(event) => setNotes((current) => ({ ...current, [recipe.id]: event.target.value }))} placeholder="Bắt buộc khi từ chối hoặc yêu cầu chỉnh sửa." />
+                    <label>{__translateUiText("\n                      Ghi chú cho tác giả\n                      ")}<textarea rows="2" maxLength="1000" value={notes[recipe.id] || ''} onChange={(event) => setNotes((current) => ({ ...current, [recipe.id]: event.target.value }))} placeholder={__translateUiText("Bắt buộc khi từ chối hoặc yêu cầu chỉnh sửa.")} />
                     </label>
                     <div className="review-action-buttons">
-                      <button className="primary-button" type="button" disabled={workingId === recipe.id} onClick={() => act(recipe, 'APPROVE')}>Duyệt & xuất bản</button>
-                      <button className="secondary-button" type="button" disabled={workingId === recipe.id} onClick={() => act(recipe, 'REQUEST_CHANGES')}>Yêu cầu chỉnh sửa</button>
-                      <button className="danger-button" type="button" disabled={workingId === recipe.id} onClick={() => act(recipe, 'REJECT')}>Từ chối</button>
+                      <button className="primary-button" type="button" disabled={workingId === recipe.id} onClick={() => act(recipe, 'APPROVE')}>{__translateUiText("Duyệt & xuất bản")}</button>
+                      <button className="secondary-button" type="button" disabled={workingId === recipe.id} onClick={() => act(recipe, 'REQUEST_CHANGES')}>{__translateUiText("Yêu cầu chỉnh sửa")}</button>
+                      <button className="danger-button" type="button" disabled={workingId === recipe.id} onClick={() => act(recipe, 'REJECT')}>{__translateUiText("Từ chối")}</button>
                     </div>
                   </div>
                 )}
@@ -378,7 +373,7 @@ function ReviewQueue({ accessToken }) {
           ))}
         </div>
       )}
-      {state.meta && <p className="pagination-info">Trang {state.meta.page}/{state.meta.totalPages || 1} · {state.meta.total} công thức</p>}
+      {state.meta && <p className="pagination-info">Trang {__translateUiValue((state.meta.page))}/{__translateUiValue((state.meta.totalPages || 1))}{__translateUiText(" · ")}{__translateUiValue((state.meta.total))}{__translateUiText(" công thức")}</p>}
     </div>
   );
 }
@@ -431,24 +426,24 @@ function TaxonomyManager({ accessToken }) {
   };
 
   const renameCategory = (category) => {
-    const name = window.prompt('Tên danh mục mới', category.name);
+    const name = window.prompt(__translateUiText('Tên danh mục mới'), category.name);
     if (!name) return;
     run(() => taxonomyApi.updateCategory(category.id, { name }, accessToken), 'Đã cập nhật danh mục.');
   };
 
   const renameTag = (tag) => {
-    const name = window.prompt('Tên tag mới', tag.name);
+    const name = window.prompt(__translateUiText('Tên tag mới'), tag.name);
     if (!name) return;
     run(() => taxonomyApi.updateTag(tag.id, { name }, accessToken), 'Đã cập nhật tag.');
   };
 
   const removeCategory = (category) => {
-    if (!window.confirm(`Xóa danh mục "${category.name}"? Công thức liên quan sẽ chuyển về chưa phân loại.`)) return;
+    if (!window.confirm(__translateUiText(`Xóa danh mục "${category.name}"? Công thức liên quan sẽ chuyển về chưa phân loại.`))) return;
     run(() => taxonomyApi.deleteCategory(category.id, accessToken), 'Đã xóa danh mục.');
   };
 
   const removeTag = (tag) => {
-    if (!window.confirm(`Xóa tag "${tag.name}"? Tag sẽ được gỡ khỏi mọi công thức.`)) return;
+    if (!window.confirm(__translateUiText(`Xóa tag "${tag.name}"? Tag sẽ được gỡ khỏi mọi công thức.`))) return;
     run(() => taxonomyApi.deleteTag(tag.id, accessToken), 'Đã xóa tag.');
   };
 
@@ -459,49 +454,49 @@ function TaxonomyManager({ accessToken }) {
 
   return (
     <div className="editor-panel taxonomy-panel">
-      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{message.text}</p>}
+      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{__translateUiValue((message.text))}</p>}
       <section>
-        <h2>Danh mục <span className="count-badge">{state.categories.length}</span></h2>
-        <p className="field-hint">{totalRecipes} công thức đang được phân loại theo danh mục.</p>
+        <h2>{__translateUiText("Danh mục ")}<span className="count-badge">{__translateUiValue((state.categories.length))}</span></h2>
+        <p className="field-hint">{__translateUiValue((totalRecipes))}{__translateUiText(" công thức đang được phân loại theo danh mục.")}</p>
         <form className="inline-form" onSubmit={createCategory}>
-          <label>Tên danh mục<input required minLength="2" maxLength="100" value={categoryForm.name} onChange={(event) => setCategoryForm({ ...categoryForm, name: event.target.value })} /></label>
-          <label>Mô tả<input maxLength="500" value={categoryForm.description} onChange={(event) => setCategoryForm({ ...categoryForm, description: event.target.value })} /></label>
-          <button className="primary-button" type="submit" disabled={working}>Thêm danh mục</button>
+          <label>{__translateUiText("Tên danh mục")}<input required minLength="2" maxLength="100" value={categoryForm.name} onChange={(event) => setCategoryForm({ ...categoryForm, name: event.target.value })} /></label>
+          <label>{__translateUiText("Mô tả")}<input maxLength="500" value={categoryForm.description} onChange={(event) => setCategoryForm({ ...categoryForm, description: event.target.value })} /></label>
+          <button className="primary-button" type="submit" disabled={working}>{__translateUiText("Thêm danh mục")}</button>
         </form>
         {state.categories.length ? (
           <ul className="taxonomy-list">
             {state.categories.map((category) => (
               <li key={category.id}>
-                <div><strong>{category.name}</strong><small>/{category.slug} · {category._count?.recipes || 0} công thức</small></div>
+                <div><strong>{__translateUiValue((category.name))}</strong><small>/{__translateUiValue((category.slug))}{__translateUiText(" · ")}{__translateUiValue((category._count?.recipes || 0))}{__translateUiText(" công thức")}</small></div>
                 <div className="taxonomy-actions">
-                  <button className="text-button" type="button" disabled={working} onClick={() => renameCategory(category)}>Đổi tên</button>
-                  <button className="icon-button" type="button" aria-label={`Xóa danh mục ${category.name}`} disabled={working} onClick={() => removeCategory(category)}>×</button>
+                  <button className="text-button" type="button" disabled={working} onClick={() => renameCategory(category)}>{__translateUiText("Đổi tên")}</button>
+                  <button className="icon-button" type="button" aria-label={__translateUiValue((`Xóa danh mục ${category.name}`))} disabled={working} onClick={() => removeCategory(category)}>{__translateUiText("×")}</button>
                 </div>
               </li>
             ))}
           </ul>
-        ) : <p>Chưa có danh mục.</p>}
+        ) : <p>{__translateUiText("Chưa có danh mục.")}</p>}
       </section>
 
       <section>
-        <h2>Tag <span className="count-badge">{state.tags.length}</span></h2>
+        <h2>Tag <span className="count-badge">{__translateUiValue((state.tags.length))}</span></h2>
         <form className="inline-form" onSubmit={createTag}>
-          <label>Tên tag<input required minLength="2" maxLength="100" value={tagForm.name} onChange={(event) => setTagForm({ name: event.target.value })} /></label>
-          <button className="primary-button" type="submit" disabled={working}>Thêm tag</button>
+          <label>{__translateUiText("Tên tag")}<input required minLength="2" maxLength="100" value={tagForm.name} onChange={(event) => setTagForm({ name: event.target.value })} /></label>
+          <button className="primary-button" type="submit" disabled={working}>{__translateUiText("Thêm tag")}</button>
         </form>
         {state.tags.length ? (
           <ul className="taxonomy-list">
             {state.tags.map((tag) => (
               <li key={tag.id}>
-                <div><strong>{tag.name}</strong><small>/{tag.slug} · {tag._count?.recipes || 0} công thức</small></div>
+                <div><strong>{__translateUiValue((tag.name))}</strong><small>/{__translateUiValue((tag.slug))}{__translateUiText(" · ")}{__translateUiValue((tag._count?.recipes || 0))}{__translateUiText(" công thức")}</small></div>
                 <div className="taxonomy-actions">
-                  <button className="text-button" type="button" disabled={working} onClick={() => renameTag(tag)}>Đổi tên</button>
-                  <button className="icon-button" type="button" aria-label={`Xóa tag ${tag.name}`} disabled={working} onClick={() => removeTag(tag)}>×</button>
+                  <button className="text-button" type="button" disabled={working} onClick={() => renameTag(tag)}>{__translateUiText("Đổi tên")}</button>
+                  <button className="icon-button" type="button" aria-label={__translateUiValue((`Xóa tag ${tag.name}`))} disabled={working} onClick={() => removeTag(tag)}>{__translateUiText("×")}</button>
                 </div>
               </li>
             ))}
           </ul>
-        ) : <p>Chưa có tag.</p>}
+        ) : <p>{__translateUiText("Chưa có tag.")}</p>}
       </section>
     </div>
   );

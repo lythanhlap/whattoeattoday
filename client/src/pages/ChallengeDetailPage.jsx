@@ -1,3 +1,4 @@
+import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
@@ -24,7 +25,7 @@ const EDITABLE_STATUSES = [
 
 function formatDate(value) {
   if (!value) return '—';
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(value));
+  return new Intl.DateTimeFormat(getIntlLocale(), { dateStyle: 'long', timeStyle: 'short' }).format(new Date(value));
 }
 
 function toLocalInput(value) {
@@ -147,7 +148,7 @@ export function ChallengeDetailPage() {
   );
 
   const removeEntry = async (entry) => {
-    if (!window.confirm('Gỡ công thức khỏi thử thách này?')) return;
+    if (!window.confirm(__translateUiText('Gỡ công thức khỏi thử thách này?'))) return;
     setRemovingId(entry.id);
     try {
       await challengeApi.removeEntry(challenge.id, entry.id, accessToken);
@@ -160,7 +161,7 @@ export function ChallengeDetailPage() {
   };
 
   const archive = async () => {
-    if (!window.confirm('Lưu trữ thử thách? Thử thách sẽ không còn hiển thị công khai.')) return;
+    if (!window.confirm(__translateUiText('Lưu trữ thử thách? Thử thách sẽ không còn hiển thị công khai.'))) return;
     setArchiving(true);
     try {
       await challengeApi.archive(challenge.id, accessToken);
@@ -174,23 +175,23 @@ export function ChallengeDetailPage() {
 
   return (
     <article className="challenge-detail">
-      <Link className="back-link" to="/thu-thach">← Tất cả thử thách</Link>
-      {challenge.bannerUrl && <img className="challenge-banner" src={optimizedImageUrl(challenge.bannerUrl, { width: 1200, height: 600 })} alt={`Banner thử thách ${challenge.title}`} width="1200" height="600" />}
+      <Link className="back-link" to="/thu-thach">{__translateUiText("← Tất cả thử thách")}</Link>
+      {challenge.bannerUrl && <img className="challenge-banner" src={optimizedImageUrl(challenge.bannerUrl, { width: 1200, height: 600 })} alt={__translateUiValue((`Banner thử thách ${challenge.title}`))} width="1200" height="600" />}
       <div className="detail-header">
         <div>
-          <span className={`status-badge status-${challenge.status.toLowerCase()}`}>{STATUS_LABELS[challenge.status]}</span>
-          <h1>{challenge.title}</h1>
-          <p className="lead">{challenge.description || 'Tham gia bằng công thức public của bạn.'}</p>
-          <p className="challenge-dates">{formatDate(challenge.startsAt)} – {formatDate(challenge.endsAt)}</p>
-          <p className="author-line">Tạo bởi {challenge.createdBy?.profile?.displayName || challenge.createdBy?.username}</p>
+          <span className={`status-badge status-${challenge.status.toLowerCase()}`}>{__translateUiValue((STATUS_LABELS[challenge.status]))}</span>
+          <h1>{__translateUiValue((challenge.title))}</h1>
+          <p className="lead">{__translateUiValue((challenge.description || 'Tham gia bằng công thức public của bạn.'))}</p>
+          <p className="challenge-dates">{__translateUiValue((formatDate(challenge.startsAt)))}{__translateUiText(" – ")}{__translateUiValue((formatDate(challenge.endsAt)))}</p>
+          <p className="author-line">{__translateUiText("Tạo bởi ")}{__translateUiValue((challenge.createdBy?.profile?.displayName || challenge.createdBy?.username))}</p>
         </div>
         {canManage && challenge.status !== 'ARCHIVED' && (
           <div className="detail-actions">
             <button className="secondary-button" type="button" onClick={editing ? () => setEditing(false) : startEditing}>
-              {editing ? 'Đóng chỉnh sửa' : 'Chỉnh sửa thử thách'}
+              {__translateUiValue((editing ? 'Đóng chỉnh sửa' : 'Chỉnh sửa thử thách'))}
             </button>
             <button className="danger-button" type="button" disabled={archiving} onClick={archive}>
-              {archiving ? 'Đang lưu trữ...' : 'Lưu trữ thử thách'}
+              {__translateUiValue((archiving ? 'Đang lưu trữ...' : 'Lưu trữ thử thách'))}
             </button>
           </div>
         )}
@@ -198,21 +199,21 @@ export function ChallengeDetailPage() {
 
       {editing && editForm && canManage && (
         <section className="challenge-edit-panel">
-          <h2>Chỉnh sửa thử thách</h2>
-          {editState.error && <p className="form-error" role="alert">{editState.error.message}</p>}
+          <h2>{__translateUiText("Chỉnh sửa thử thách")}</h2>
+          {editState.error && <p className="form-error" role="alert">{__translateUiValue((editState.error.message))}</p>}
           <form className="challenge-form" onSubmit={saveEdit}>
-            <label>Tiêu đề<input required minLength="5" maxLength="150" value={editForm.title} onChange={(event) => setEditForm({ ...editForm, title: event.target.value })} /></label>
-            <label>Mô tả<textarea rows="3" maxLength="2000" value={editForm.description} onChange={(event) => setEditForm({ ...editForm, description: event.target.value })} /></label>
-            <label>Ảnh banner<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setBannerFile(event.target.files?.[0] || null)} /><span className="field-hint">Tải ảnh mới để thay banner hiện tại.</span></label>
-            <label>Hoặc URL banner<input type="url" value={editForm.bannerUrl} onChange={(event) => setEditForm({ ...editForm, bannerUrl: event.target.value })} /></label>
+            <label>{__translateUiText("Tiêu đề")}<input required minLength="5" maxLength="150" value={editForm.title} onChange={(event) => setEditForm({ ...editForm, title: event.target.value })} /></label>
+            <label>{__translateUiText("Mô tả")}<textarea rows="3" maxLength="2000" value={editForm.description} onChange={(event) => setEditForm({ ...editForm, description: event.target.value })} /></label>
+            <label>{__translateUiText("Ảnh banner")}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setBannerFile(event.target.files?.[0] || null)} /><span className="field-hint">{__translateUiText("Tải ảnh mới để thay banner hiện tại.")}</span></label>
+            <label>{__translateUiText("Hoặc URL banner")}<input type="url" value={editForm.bannerUrl} onChange={(event) => setEditForm({ ...editForm, bannerUrl: event.target.value })} /></label>
             <div className="form-grid">
-              <label>Bắt đầu<input type="datetime-local" required value={editForm.startsAt} onChange={(event) => setEditForm({ ...editForm, startsAt: event.target.value })} /></label>
-              <label>Kết thúc<input type="datetime-local" required value={editForm.endsAt} onChange={(event) => setEditForm({ ...editForm, endsAt: event.target.value })} /></label>
-              <label>Trạng thái<select value={editForm.status} onChange={(event) => setEditForm({ ...editForm, status: event.target.value })}>{EDITABLE_STATUSES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+              <label>{__translateUiText("Bắt đầu")}<input type="datetime-local" required value={editForm.startsAt} onChange={(event) => setEditForm({ ...editForm, startsAt: event.target.value })} /></label>
+              <label>{__translateUiText("Kết thúc")}<input type="datetime-local" required value={editForm.endsAt} onChange={(event) => setEditForm({ ...editForm, endsAt: event.target.value })} /></label>
+              <label>{__translateUiText("Trạng thái")}<select value={editForm.status} onChange={(event) => setEditForm({ ...editForm, status: event.target.value })}>{EDITABLE_STATUSES.map((option) => <option key={option.value} value={option.value}>{__translateUiValue((option.label))}</option>)}</select></label>
             </div>
             <div className="form-actions">
               <button className="primary-button" type="submit" disabled={editState.state === 'submitting'}>
-                {editState.state === 'submitting' ? 'Đang lưu...' : 'Lưu thay đổi'}
+                {__translateUiValue((editState.state === 'submitting' ? 'Đang lưu...' : 'Lưu thay đổi'))}
               </button>
             </div>
           </form>
@@ -220,34 +221,32 @@ export function ChallengeDetailPage() {
       )}
 
       <section className="challenge-entry-form">
-        <h2>Gửi công thức tham gia</h2>
-        {!accessToken && <p>Hãy <Link to="/dang-nhap">đăng nhập</Link> để gửi công thức.</p>}
-        {accessToken && !isActive && <p>Thử thách chỉ nhận công thức khi đang diễn ra.</p>}
+        <h2>{__translateUiText("Gửi công thức tham gia")}</h2>
+        {!accessToken && <p>{__translateUiText("Hãy ")}<Link to="/dang-nhap">{__translateUiText("đăng nhập")}</Link>{__translateUiText(" để gửi công thức.")}</p>}
+        {accessToken && !isActive && <p>{__translateUiText("Thử thách chỉ nhận công thức khi đang diễn ra.")}</p>}
         {accessToken && isActive && (recipes.length === 0 ? (
-          <p>Bạn chưa có công thức public nào. <Link to="/cong-thuc-moi">Viết công thức mới</Link> trước khi tham gia.</p>
+          <p>{__translateUiText("Bạn chưa có công thức public nào. ")}<Link to="/cong-thuc-moi">{__translateUiText("Viết công thức mới")}</Link>{__translateUiText(" trước khi tham gia.")}</p>
         ) : (
           <form className="challenge-submit" onSubmit={submitEntry}>
-            <label>
-              Chọn công thức đã xuất bản
-              <select value={recipeId} onChange={(event) => setRecipeId(event.target.value)} required>
-                <option value="">— Chọn công thức —</option>
-                {recipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{recipe.title}</option>)}
+            <label>{__translateUiText("\n              Chọn công thức đã xuất bản\n              ")}<select value={recipeId} onChange={(event) => setRecipeId(event.target.value)} required>
+                <option value="">{__translateUiText("— Chọn công thức —")}</option>
+                {recipes.map((recipe) => <option key={recipe.id} value={recipe.id}>{__translateUiValue((recipe.title))}</option>)}
               </select>
             </label>
             <button className="primary-button" type="submit" disabled={submitState.status === 'submitting'}>
-              {submitState.status === 'submitting' ? 'Đang gửi...' : 'Tham gia thử thách'}
+              {__translateUiValue((submitState.status === 'submitting' ? 'Đang gửi...' : 'Tham gia thử thách'))}
             </button>
           </form>
         ))}
-        {submitState.error && <p className="form-error" role="alert">{submitState.error.message}</p>}
-        {submitState.message && <p className="form-success" role="status">{submitState.message}</p>}
+        {submitState.error && <p className="form-error" role="alert">{__translateUiValue((submitState.error.message))}</p>}
+        {submitState.message && <p className="form-success" role="status">{__translateUiValue((submitState.message))}</p>}
       </section>
 
       <section className="challenge-entries">
-        <h2>Công thức tham gia ({challenge.entryCount})</h2>
+        <h2>{__translateUiText("Công thức tham gia (")}{__translateUiValue((challenge.entryCount))})</h2>
         {challenge.entries.length === 0 ? (
-          <EmptyState title="Chưa có công thức tham gia">
-            <p>Hãy là người đầu tiên tham gia thử thách này.</p>
+          <EmptyState title={__translateUiText("Chưa có công thức tham gia")}>
+            <p>{__translateUiText("Hãy là người đầu tiên tham gia thử thách này.")}</p>
           </EmptyState>
         ) : (
           <div className="recipe-grid">
@@ -255,10 +254,10 @@ export function ChallengeDetailPage() {
               <div className="challenge-entry" key={entry.id}>
                 <RecipeCard recipe={entry.recipe} />
                 <div className="challenge-entry-meta">
-                  <small>Gửi bởi {entry.submittedBy?.profile?.displayName || entry.submittedBy?.username}</small>
+                  <small>{__translateUiText("Gửi bởi ")}{__translateUiValue((entry.submittedBy?.profile?.displayName || entry.submittedBy?.username))}</small>
                   {canRemoveEntry(entry) && (
                     <button className="text-button" type="button" disabled={removingId === entry.id} onClick={() => removeEntry(entry)}>
-                      {removingId === entry.id ? 'Đang gỡ...' : 'Gỡ khỏi thử thách'}
+                      {__translateUiValue((removingId === entry.id ? 'Đang gỡ...' : 'Gỡ khỏi thử thách'))}
                     </button>
                   )}
                 </div>

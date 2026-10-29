@@ -1,3 +1,4 @@
+import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../services/apiClient.js';
@@ -12,7 +13,7 @@ const CONTENT_TABS = [
 ];
 
 function formatDate(value) {
-  return value ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—';
+  return value ? new Intl.DateTimeFormat(getIntlLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—';
 }
 
 function isHiddenContent(type, item) {
@@ -35,22 +36,22 @@ export function AdminPage() {
   if (user?.role !== 'ADMIN') {
     return (
       <section className="admin-page">
-        <h1>Quản trị hệ thống</h1>
-        <p>Bạn cần quyền quản trị viên để truy cập trang này.</p>
-        <Link className="primary-button button-link" to="/">Về trang chủ</Link>
+        <h1>{__translateUiText("Quản trị hệ thống")}</h1>
+        <p>{__translateUiText("Bạn cần quyền quản trị viên để truy cập trang này.")}</p>
+        <Link className="primary-button button-link" to="/">{__translateUiText("Về trang chủ")}</Link>
       </section>
     );
   }
 
   return (
     <section className="admin-page">
-      <p className="eyebrow">Quản trị</p>
-      <h1>Quản trị hệ thống</h1>
+      <p className="eyebrow">{__translateUiText("Quản trị")}</p>
+      <h1>{__translateUiText("Quản trị hệ thống")}</h1>
       <AdminStats />
-      <div className="tab-list" role="tablist" aria-label="Khu vực quản trị">
-        <button className={tab === 'accounts' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'accounts'} onClick={() => setTab('accounts')}>Tài khoản</button>
-        <button className={tab === 'content' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'content'} onClick={() => setTab('content')}>Nội dung</button>
-        <button className={tab === 'audit' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'audit'} onClick={() => setTab('audit')}>Nhật ký hoạt động</button>
+      <div className="tab-list" role="tablist" aria-label={__translateUiText("Khu vực quản trị")}>
+        <button className={tab === 'accounts' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'accounts'} onClick={() => setTab('accounts')}>{__translateUiText("Tài khoản")}</button>
+        <button className={tab === 'content' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'content'} onClick={() => setTab('content')}>{__translateUiText("Nội dung")}</button>
+        <button className={tab === 'audit' ? 'tab-button active' : 'tab-button'} type="button" role="tab" aria-selected={tab === 'audit'} onClick={() => setTab('audit')}>{__translateUiText("Nhật ký hoạt động")}</button>
       </div>
       {tab === 'accounts' && <UserManager />}
       {tab === 'content' && <ContentManager />}
@@ -79,10 +80,10 @@ function AdminStats() {
 
   return (
     <div className="account-summary admin-summary">
-      <div><span className="summary-label">Công thức</span><strong>{state.stats.recipes}</strong></div>
-      <div><span className="summary-label">Bình luận</span><strong>{state.stats.comments}</strong></div>
-      <div><span className="summary-label">Cooksnap</span><strong>{state.stats.cooksnaps}</strong></div>
-      <div><span className="summary-label">Báo cáo mở</span><strong>{state.stats.openReports}</strong></div>
+      <div><span className="summary-label">{__translateUiText("Công thức")}</span><strong>{__translateUiValue((state.stats.recipes))}</strong></div>
+      <div><span className="summary-label">{__translateUiText("Bình luận")}</span><strong>{__translateUiValue((state.stats.comments))}</strong></div>
+      <div><span className="summary-label">Cooksnap</span><strong>{__translateUiValue((state.stats.cooksnaps))}</strong></div>
+      <div><span className="summary-label">{__translateUiText("Báo cáo mở")}</span><strong>{__translateUiValue((state.stats.openReports))}</strong></div>
     </div>
   );
 }
@@ -117,7 +118,7 @@ function UserManager() {
   };
 
   const warn = async (id) => {
-    const messageText = window.prompt('Nội dung cảnh báo');
+    const messageText = window.prompt(__translateUiText('Nội dung cảnh báo'));
     if (!messageText) return;
     setWorkingId(id); setMessage(null);
     try {
@@ -133,28 +134,28 @@ function UserManager() {
 
   return (
     <div className="admin-panel">
-      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{message.text}</p>}
-      <div className="admin-toolbar"><p className="field-hint">Quản lý vai trò, trạng thái và gửi cảnh báo.</p><button className="secondary-button" type="button" onClick={load}>Làm mới</button></div>
+      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{__translateUiValue((message.text))}</p>}
+      <div className="admin-toolbar"><p className="field-hint">{__translateUiText("Quản lý vai trò, trạng thái và gửi cảnh báo.")}</p><button className="secondary-button" type="button" onClick={load}>{__translateUiText("Làm mới")}</button></div>
       {state.users.length ? (
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <thead><tr><th>{__translateUiText("Người dùng")}</th><th>{__translateUiText("Vai trò")}</th><th>{__translateUiText("Trạng thái")}</th><th>{__translateUiText("Thao tác")}</th></tr></thead>
             <tbody>
               {state.users.map((user) => (
                 <tr key={user.id}>
-                  <td><strong>{user.profile?.displayName || user.username}</strong><small>@{user.username}<br />{user.email}</small></td>
-                  <td><select aria-label={`Vai trò của ${user.username}`} value={user.role} disabled={workingId === user.id} onChange={(event) => update(user.id, { role: event.target.value })}><option>USER</option><option>EDITOR</option><option>MODERATOR</option><option>ADMIN</option></select></td>
+                  <td><strong>{__translateUiValue((user.profile?.displayName || user.username))}</strong><small>@{__translateUiValue((user.username))}<br />{__translateUiValue((user.email))}</small></td>
+                  <td><select aria-label={__translateUiValue((`Vai trò của ${user.username}`))} value={user.role} disabled={workingId === user.id} onChange={(event) => update(user.id, { role: event.target.value })}><option>USER</option><option>EDITOR</option><option>MODERATOR</option><option>ADMIN</option></select></td>
                   <td>
-                    <select aria-label={`Trạng thái của ${user.username}`} value={user.status} disabled={workingId === user.id} onChange={(event) => update(user.id, { status: event.target.value })}><option>ACTIVE</option><option>PENDING</option><option>SUSPENDED</option><option>DELETED</option></select>
-                    {user.status === 'SUSPENDED' && <small>{user.suspendedUntil ? `Khóa đến ${formatDate(user.suspendedUntil)}` : 'Khóa không thời hạn'}</small>}
+                    <select aria-label={__translateUiValue((`Trạng thái của ${user.username}`))} value={user.status} disabled={workingId === user.id} onChange={(event) => update(user.id, { status: event.target.value })}><option>ACTIVE</option><option>PENDING</option><option>SUSPENDED</option><option>DELETED</option></select>
+                    {user.status === 'SUSPENDED' && <small>{__translateUiValue((user.suspendedUntil ? `Khóa đến ${formatDate(user.suspendedUntil)}` : 'Khóa không thời hạn'))}</small>}
                   </td>
-                  <td><button className="text-button" type="button" disabled={workingId === user.id} onClick={() => warn(user.id)}>Cảnh báo</button><small>{user.lastLoginAt ? `Đăng nhập ${formatDate(user.lastLoginAt)}` : 'Chưa đăng nhập'}</small></td>
+                  <td><button className="text-button" type="button" disabled={workingId === user.id} onClick={() => warn(user.id)}>{__translateUiText("Cảnh báo")}</button><small>{__translateUiValue((user.lastLoginAt ? `Đăng nhập ${formatDate(user.lastLoginAt)}` : 'Chưa đăng nhập'))}</small></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      ) : <EmptyState title="Chưa có tài khoản" />}
+      ) : <EmptyState title={__translateUiText("Chưa có tài khoản")} />}
     </div>
   );
 }
@@ -190,8 +191,8 @@ function ContentManager() {
 
   const act = async (action, ids = selected) => {
     if (!ids.length) return;
-    if (action === 'DELETE' && !window.confirm(`Xóa mềm ${ids.length} nội dung đã chọn?`)) return;
-    const note = ['HIDE', 'DELETE'].includes(action) ? (window.prompt('Ghi chú xử lý (tùy chọn)') || null) : null;
+    if (action === 'DELETE' && !window.confirm(__translateUiText(`Xóa mềm ${ids.length} nội dung đã chọn?`))) return;
+    const note = ['HIDE', 'DELETE'].includes(action) ? (window.prompt(__translateUiText('Ghi chú xử lý (tùy chọn)')) || null) : null;
     setWorking(true); setMessage(null);
     try {
       if (ids.length === 1) {
@@ -222,54 +223,54 @@ function ContentManager() {
   return (
     <div className="admin-panel">
       <div className="admin-toolbar admin-content-toolbar">
-        <div className="admin-segmented" role="group" aria-label="Loại nội dung">
-          {CONTENT_TABS.map((item) => <button className={type === item.value ? 'active' : ''} key={item.value} type="button" onClick={() => changeType(item.value)}>{item.label}</button>)}
+        <div className="admin-segmented" role="group" aria-label={__translateUiText("Loại nội dung")}>
+          {CONTENT_TABS.map((item) => <button className={type === item.value ? 'active' : ''} key={item.value} type="button" onClick={() => changeType(item.value)}>{__translateUiValue((item.label))}</button>)}
         </div>
         <form className="admin-filter-form" onSubmit={(event) => { event.preventDefault(); setPage(1); setFilters((current) => ({ ...current, q: query })); }}>
-          <label>Tìm kiếm<input value={query} maxLength="120" onChange={(event) => setQuery(event.target.value)} placeholder="Tiêu đề, nội dung..." /></label>
-          <label>Trạng thái<select value={filters.state} onChange={(event) => { setPage(1); setFilters((current) => ({ ...current, state: event.target.value })); }}><option value="all">Tất cả</option><option value="visible">Đang hiển thị</option><option value="hidden">Đã ẩn/xóa</option></select></label>
-          <button className="secondary-button" type="submit">Lọc</button>
+          <label>{__translateUiText("Tìm kiếm")}<input value={query} maxLength="120" onChange={(event) => setQuery(event.target.value)} placeholder={__translateUiText("Tiêu đề, nội dung...")} /></label>
+          <label>{__translateUiText("Trạng thái")}<select value={filters.state} onChange={(event) => { setPage(1); setFilters((current) => ({ ...current, state: event.target.value })); }}><option value="all">{__translateUiText("Tất cả")}</option><option value="visible">{__translateUiText("Đang hiển thị")}</option><option value="hidden">{__translateUiText("Đã ẩn/xóa")}</option></select></label>
+          <button className="secondary-button" type="submit">{__translateUiText("Lọc")}</button>
         </form>
       </div>
-      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{message.text}</p>}
+      {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{__translateUiValue((message.text))}</p>}
       <div className="admin-bulk-actions">
-        <span className="field-hint">Đã chọn {selected.length} nội dung</span>
+        <span className="field-hint">{__translateUiText("Đã chọn ")}{__translateUiValue((selected.length))}{__translateUiText(" nội dung")}</span>
         <div>
-          <button className="secondary-button" type="button" disabled={working || selected.length === 0} onClick={() => act('HIDE')}>Ẩn đã chọn</button>
-          <button className="secondary-button" type="button" disabled={working || selected.length === 0} onClick={() => act('RESTORE')}>Khôi phục</button>
-          <button className="danger-button" type="button" disabled={working || selected.length === 0} onClick={() => act('DELETE')}>Xóa mềm</button>
+          <button className="secondary-button" type="button" disabled={working || selected.length === 0} onClick={() => act('HIDE')}>{__translateUiText("Ẩn đã chọn")}</button>
+          <button className="secondary-button" type="button" disabled={working || selected.length === 0} onClick={() => act('RESTORE')}>{__translateUiText("Khôi phục")}</button>
+          <button className="danger-button" type="button" disabled={working || selected.length === 0} onClick={() => act('DELETE')}>{__translateUiText("Xóa mềm")}</button>
         </div>
       </div>
       {state.status === 'loading' && <LoadingState label="Đang tải nội dung..." />}
       {state.status === 'error' && <ErrorState error={state.error} onRetry={load} />}
-      {state.status === 'success' && state.items.length === 0 && <EmptyState title="Không có nội dung phù hợp"><p>Thử đổi bộ lọc hoặc từ khóa tìm kiếm.</p></EmptyState>}
+      {state.status === 'success' && state.items.length === 0 && <EmptyState title={__translateUiText("Không có nội dung phù hợp")}><p>{__translateUiText("Thử đổi bộ lọc hoặc từ khóa tìm kiếm.")}</p></EmptyState>}
       {state.status === 'success' && state.items.length > 0 && (
         <div className="admin-table-wrap">
           <table className="admin-table admin-content-table">
-            <thead><tr><th><input type="checkbox" aria-label="Chọn tất cả nội dung" checked={allSelected} onChange={toggleAll} /></th><th>Nội dung</th><th>Tác giả</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <thead><tr><th><input type="checkbox" aria-label={__translateUiText("Chọn tất cả nội dung")} checked={allSelected} onChange={toggleAll} /></th><th>{__translateUiText("Nội dung")}</th><th>{__translateUiText("Tác giả")}</th><th>{__translateUiText("Trạng thái")}</th><th>{__translateUiText("Thao tác")}</th></tr></thead>
             <tbody>
               {state.items.map((item) => {
                 const hidden = isHiddenContent(type, item);
                 const deleted = Boolean(item.deletedAt);
                 return (
                   <tr key={item.id}>
-                    <td><input type="checkbox" aria-label={`Chọn ${contentTitle(type, item)}`} checked={selected.includes(item.id)} onChange={() => toggleOne(item.id)} /></td>
+                    <td><input type="checkbox" aria-label={__translateUiValue((`Chọn ${contentTitle(type, item)}`))} checked={selected.includes(item.id)} onChange={() => toggleOne(item.id)} /></td>
                     <td>
-                      {type === 'recipes' ? <Link to={`/cong-thuc/${item.slug}`}><strong>{item.title}</strong></Link> : <strong>{contentTitle(type, item)}</strong>}
-                      {type !== 'recipes' && item.recipe && <small><Link to={`/cong-thuc/${item.recipe.slug}`}>{item.recipe.title}</Link></small>}
-                      <small>{type === 'recipes' ? `${item.status} · ${item.visibility}` : `Tạo ${formatDate(item.createdAt)}`}{deleted ? ' · đã xóa mềm' : ''}</small>
+                      {type === 'recipes' ? <Link to={`/cong-thuc/${item.slug}`}><strong>{__translateUiValue((item.title))}</strong></Link> : <strong>{__translateUiValue((contentTitle(type, item)))}</strong>}
+                      {type !== 'recipes' && item.recipe && <small><Link to={`/cong-thuc/${item.recipe.slug}`}>{__translateUiValue((item.recipe.title))}</Link></small>}
+                      <small>{__translateUiValue((type === 'recipes' ? `${item.status} · ${item.visibility}` : `Tạo ${formatDate(item.createdAt)}`))}{__translateUiValue((deleted ? ' · đã xóa mềm' : ''))}</small>
                     </td>
-                    <td><Link to={`/nguoi-dung/${item.author?.username}`}>@{item.author?.username}</Link><small>{item.author?.profile?.displayName || '—'}</small></td>
+                    <td><Link to={`/nguoi-dung/${item.author?.username}`}>@{__translateUiValue((item.author?.username))}</Link><small>{__translateUiValue((item.author?.profile?.displayName || '—'))}</small></td>
                     <td>
-                      <span className={`status-badge status-${hidden ? 'rejected' : 'published'}`}>{hidden ? (deleted ? 'Đã xóa' : 'Đã ẩn') : 'Hiển thị'}</span>
-                      {type === 'recipes' && item.featuredAt && <small>Nổi bật</small>}
+                      <span className={`status-badge status-${hidden ? 'rejected' : 'published'}`}>{__translateUiValue((hidden ? (deleted ? 'Đã xóa' : 'Đã ẩn') : 'Hiển thị'))}</span>
+                      {type === 'recipes' && item.featuredAt && <small>{__translateUiText("Nổi bật")}</small>}
                     </td>
                     <td>
                       <div className="admin-row-actions">
-                        {hidden && <button className="text-button" type="button" disabled={working} onClick={() => act('RESTORE', [item.id])}>Khôi phục</button>}
-                        {!hidden && <button className="text-button" type="button" disabled={working} onClick={() => act('HIDE', [item.id])}>Ẩn</button>}
-                        {type === 'recipes' && !deleted && <button className="text-button" type="button" disabled={working} onClick={() => feature(item)}>{item.featuredAt ? 'Bỏ nổi bật' : 'Nổi bật'}</button>}
-                        {!deleted && <button className="text-button danger-text" type="button" disabled={working} onClick={() => act('DELETE', [item.id])}>Xóa</button>}
+                        {hidden && <button className="text-button" type="button" disabled={working} onClick={() => act('RESTORE', [item.id])}>{__translateUiText("Khôi phục")}</button>}
+                        {!hidden && <button className="text-button" type="button" disabled={working} onClick={() => act('HIDE', [item.id])}>{__translateUiText("Ẩn")}</button>}
+                        {type === 'recipes' && !deleted && <button className="text-button" type="button" disabled={working} onClick={() => feature(item)}>{__translateUiValue((item.featuredAt ? 'Bỏ nổi bật' : 'Nổi bật'))}</button>}
+                        {!deleted && <button className="text-button danger-text" type="button" disabled={working} onClick={() => act('DELETE', [item.id])}>{__translateUiText("Xóa")}</button>}
                       </div>
                     </td>
                   </tr>
@@ -281,8 +282,8 @@ function ContentManager() {
       )}
       {state.meta && state.meta.totalPages > 1 && (
         <div className="pagination">
-          <button className="secondary-button" type="button" disabled={page <= 1 || working} onClick={() => setPage((current) => current - 1)}>Trang trước</button>
-          <span>Trang {state.meta.page}/{state.meta.totalPages} · {state.meta.total} nội dung</span>
+          <button className="secondary-button" type="button" disabled={page <= 1 || working} onClick={() => setPage((current) => current - 1)}>{__translateUiText("Trang trước")}</button>
+          <span>Trang {__translateUiValue((state.meta.page))}/{__translateUiValue((state.meta.totalPages))}{__translateUiText(" · ")}{__translateUiValue((state.meta.total))}{__translateUiText(" nội dung")}</span>
           <button className="secondary-button" type="button" disabled={page >= state.meta.totalPages || working} onClick={() => setPage((current) => current + 1)}>Trang sau</button>
         </div>
       )}
@@ -312,15 +313,15 @@ function AuditLogManager() {
 
   return (
     <div className="admin-panel">
-      <div className="admin-toolbar"><p className="field-hint">50 sự kiện gần nhất.</p><button className="secondary-button" type="button" onClick={load}>Làm mới</button></div>
+      <div className="admin-toolbar"><p className="field-hint">{__translateUiText("50 sự kiện gần nhất.")}</p><button className="secondary-button" type="button" onClick={load}>{__translateUiText("Làm mới")}</button></div>
       {rows.length ? (
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Thời gian</th><th>Hành động</th><th>Người thực hiện</th><th>Đối tượng</th></tr></thead>
-            <tbody>{rows.map((log) => <tr key={log.id}><td>{formatDate(log.createdAt)}</td><td><strong>{log.action}</strong></td><td>@{log.actor.username}<small>{log.actor.role}</small></td><td>{log.targetType}<small>{log.targetId}</small></td></tr>)}</tbody>
+            <thead><tr><th>{__translateUiText("Thời gian")}</th><th>{__translateUiText("Hành động")}</th><th>{__translateUiText("Người thực hiện")}</th><th>{__translateUiText("Đối tượng")}</th></tr></thead>
+            <tbody>{rows.map((log) => <tr key={log.id}><td>{__translateUiValue((formatDate(log.createdAt)))}</td><td><strong>{__translateUiValue((log.action))}</strong></td><td>@{__translateUiValue((log.actor.username))}<small>{__translateUiValue((log.actor.role))}</small></td><td>{__translateUiValue((log.targetType))}<small>{__translateUiValue((log.targetId))}</small></td></tr>)}</tbody>
           </table>
         </div>
-      ) : <EmptyState title="Chưa có audit event" />}
+      ) : <EmptyState title={__translateUiText("Chưa có audit event")} />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { localizeValue as __translateUiValue } from '../../lib/locale.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi } from '../../services/apiClient.js';
 
@@ -111,7 +112,7 @@ export function AuthProvider({ children }) {
     updateUser,
   }), [error, refreshSession, signIn, signOut, signOutAll, signUp, status, user, updateUser]);
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{__translateUiValue((children))}</AuthContext.Provider>;
 }
 
 export function useAuth() {

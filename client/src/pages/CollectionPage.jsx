@@ -1,3 +1,4 @@
+import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
@@ -17,14 +18,14 @@ export function CollectionPage() {
   const { collection } = state;
   return (
     <section className="collection-page">
-      <Link className="back-link" to="/tai-khoan">← Kho cá nhân</Link>
-      <p className="eyebrow">Bộ sưu tập {collection.visibility === 'PUBLIC' ? 'công khai' : 'riêng tư'}</p>
-      <h1>{collection.name}</h1>
+      <Link className="back-link" to="/tai-khoan">{__translateUiText("← Kho cá nhân")}</Link>
+      <p className="eyebrow">{__translateUiText("Bộ sưu tập ")}{__translateUiValue((collection.visibility === 'PUBLIC' ? 'công khai' : 'riêng tư'))}</p>
+      <h1>{__translateUiValue((collection.name))}</h1>
       {collection.coverImage?.secureUrl && (
-        <img className="collection-cover-large" src={optimizedImageUrl(collection.coverImage.secureUrl, { width: 1200, height: 420 })} alt={`Ảnh đại diện bộ sưu tập ${collection.name}`} width="1200" height="420" />
+        <img className="collection-cover-large" src={optimizedImageUrl(collection.coverImage.secureUrl, { width: 1200, height: 420 })} alt={__translateUiValue((`Ảnh đại diện bộ sưu tập ${collection.name}`))} width="1200" height="420" />
       )}
-      <p className="lead">{collection.description || `Các món ăn được lưu bởi ${collection.owner?.profile?.displayName || collection.owner?.username}.`}</p>
-      {collection.bookmarks.length ? <div className="recipe-grid">{collection.bookmarks.map((bookmark) => <RecipeCard key={`${bookmark.userId}-${bookmark.recipeId}`} recipe={bookmark.recipe} />)}</div> : <EmptyState title="Bộ sưu tập chưa có recipe"><p>Hãy lưu một công thức vào bộ sưu tập này.</p></EmptyState>}
+      <p className="lead">{__translateUiValue((collection.description || `Các món ăn được lưu bởi ${collection.owner?.profile?.displayName || collection.owner?.username}.`))}</p>
+      {collection.bookmarks.length ? <div className="recipe-grid">{collection.bookmarks.map((bookmark) => <RecipeCard key={`${bookmark.userId}-${bookmark.recipeId}`} recipe={bookmark.recipe} />)}</div> : <EmptyState title={__translateUiText("Bộ sưu tập chưa có recipe")}><p>{__translateUiText("Hãy lưu một công thức vào bộ sưu tập này.")}</p></EmptyState>}
     </section>
   );
 }

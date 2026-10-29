@@ -1,10 +1,11 @@
+import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../../lib/locale.js';
 import { Icon } from '../../components/Icon.jsx';
 
 export function LoadingState({ label = 'Đang tải...' }) {
   return (
     <div className="route-state" role="status">
       <span className="spinner" aria-hidden="true" />
-      <span>{label}</span>
+      <span>{__translateUiValue((label))}</span>
     </div>
   );
 }
@@ -30,8 +31,8 @@ export function EmptyState({ title = 'Chưa có công thức', icon = 'utc', chi
   return (
     <div className="empty-state">
       <span className="state-icon" aria-hidden="true"><Icon name={icon} size={26} /></span>
-      <h2>{title}</h2>
-      {children}
+      <h2>{__translateUiValue((title))}</h2>
+      {__translateUiValue((children))}
     </div>
   );
 }
@@ -47,15 +48,15 @@ export function ErrorState({ error, onRetry }) {
       <span className="state-icon state-icon-error" aria-hidden="true">
         <Icon name={forbidden ? 'lock' : 'alert'} size={26} />
       </span>
-      <h2>{forbidden ? 'Bạn không có quyền truy cập' : badLink ? 'Không tìm thấy nội dung' : 'Không thể tải dữ liệu'}</h2>
+      <h2>{__translateUiValue((forbidden ? 'Bạn không có quyền truy cập' : badLink ? 'Không tìm thấy nội dung' : 'Không thể tải dữ liệu'))}</h2>
       <p>
-        {forbidden
+        {__translateUiValue((forbidden
           ? 'Trang này chỉ dành cho tài khoản có quyền phù hợp. Hãy quay lại hoặc đăng nhập bằng tài khoản khác.'
           : badLink
             ? 'Đường dẫn không đúng hoặc nội dung đã được gỡ.'
-            : serverMessage || 'Đã có lỗi xảy ra. Vui lòng thử lại sau ít phút.'}
+            : serverMessage || 'Đã có lỗi xảy ra. Vui lòng thử lại sau ít phút.'))}
       </p>
-      {onRetry && !forbidden && !badLink && <button className="secondary-button" type="button" onClick={onRetry}>Thử lại</button>}
+      {onRetry && !forbidden && !badLink && <button className="secondary-button" type="button" onClick={onRetry}>{__translateUiText("Thử lại")}</button>}
     </div>
   );
 }
@@ -64,8 +65,8 @@ export function NotFoundState() {
   return (
     <div className="empty-state">
       <p className="eyebrow">404</p>
-      <h1>Không tìm thấy công thức</h1>
-      <p>Công thức có thể đã được ẩn, xóa hoặc đường dẫn không đúng.</p>
+      <h1>{__translateUiText("Không tìm thấy công thức")}</h1>
+      <p>{__translateUiText("Công thức có thể đã được ẩn, xóa hoặc đường dẫn không đúng.")}</p>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { localizeValue as __translateUiValue } from '../lib/locale.js';
 const ICON_PATHS = {
   search: (
     <>
@@ -168,8 +169,8 @@ export function Icon({ name, size = 20, className = '', title, ...rest }) {
       focusable="false"
       {...rest}
     >
-      {title && <title>{title}</title>}
-      {paths}
+      {title && <title>{__translateUiValue((title))}</title>}
+      {__translateUiValue((paths))}
     </svg>
   );
 }

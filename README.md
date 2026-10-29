@@ -4,6 +4,12 @@ Bếp Nhà is a responsive community website for discovering, saving, sharing, a
 
 ## Features
 
+### Languages
+
+- The interface supports Vietnamese and English, with a language selector in the header.
+- On first visit, Bếp Nhà follows the browser's preferred language when it is Vietnamese; otherwise it starts in English. A manual choice is saved in the browser and takes precedence on later visits.
+- Dates and accessible labels follow the selected language. Community-authored recipe content remains in its original language.
+
 ### Accounts and profiles
 
 - Register and sign in with an email address or username.

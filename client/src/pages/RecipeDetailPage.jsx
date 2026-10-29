@@ -1,3 +1,4 @@
+import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
@@ -40,7 +41,7 @@ function initialOf(person) {
 
 function formatDate(value, style = 'long') {
   if (!value) return '';
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: style }).format(new Date(value));
+  return new Intl.DateTimeFormat(getIntlLocale(), { dateStyle: style }).format(new Date(value));
 }
 
 function relativeTime(value) {
@@ -65,7 +66,7 @@ function Avatar({ person, size = 40 }) {
   return url ? (
     <img className="comment-avatar" src={url} alt="" width={size} height={size} loading="lazy" />
   ) : (
-    <span className="comment-avatar comment-avatar-initial" aria-hidden="true">{initialOf(person)}</span>
+    <span className="comment-avatar comment-avatar-initial" aria-hidden="true">{__translateUiValue((initialOf(person)))}</span>
   );
 }
 
@@ -281,7 +282,7 @@ export function RecipeDetailPage() {
   };
 
   const removeCooksnap = async (cooksnap) => {
-    if (!window.confirm('Xóa ảnh đã nấu này?')) return;
+    if (!window.confirm(__translateUiText('Xóa ảnh đã nấu này?'))) return;
     try {
       await communityApi.deleteCooksnap(cooksnap.id, accessToken);
       setCooksnaps((current) => current.filter((item) => item.id !== cooksnap.id));
@@ -316,7 +317,7 @@ export function RecipeDetailPage() {
   };
 
   const removeComment = async (comment) => {
-    if (!window.confirm('Xóa bình luận này? Các phản hồi đi kèm cũng sẽ bị xóa.')) return;
+    if (!window.confirm(__translateUiText('Xóa bình luận này? Các phản hồi đi kèm cũng sẽ bị xóa.'))) return;
     try {
       await communityApi.deleteComment(comment.id, accessToken);
       if (comment.parentId) {
@@ -355,43 +356,42 @@ export function RecipeDetailPage() {
       <div className="comment-main">
         <div className="comment-bubble">
           <div className="comment-heading">
-            <strong>{displayName(comment.author)}</strong>
-            <time dateTime={comment.createdAt} title={formatDate(comment.createdAt, 'short')}>{relativeTime(comment.createdAt)}</time>
+            <strong>{__translateUiValue((displayName(comment.author)))}</strong>
+            <time dateTime={comment.createdAt} title={__translateUiValue((formatDate(comment.createdAt, 'short')))}>{__translateUiValue((relativeTime(comment.createdAt)))}</time>
           </div>
-          <p>{comment.content}</p>
+          <p>{__translateUiValue((comment.content))}</p>
         </div>
         {accessToken && (
           <div className="comment-actions">
             {!isReply && (
               <button className="text-button" type="button" onClick={() => startReply(comment)}>
-                <Icon name="reply" size={15} />Trả lời
-              </button>
+                <Icon name="reply" size={15} />{__translateUiText("Trả lời\n              ")}</button>
             )}
             {comment.authorId === user?.id && (
-              <button className="text-button" type="button" onClick={() => removeComment(comment)}>Xóa</button>
+              <button className="text-button" type="button" onClick={() => removeComment(comment)}>{__translateUiText("Xóa")}</button>
             )}
-            <button className="text-button" type="button" onClick={() => reportCommunityItem('COMMENT', comment.id)}>Báo cáo</button>
+            <button className="text-button" type="button" onClick={() => reportCommunityItem('COMMENT', comment.id)}>{__translateUiText("Báo cáo")}</button>
           </div>
         )}
 
         {!isReply && replyTarget?.id === comment.id && (
           <form className="reply-form" onSubmit={(event) => submitReply(event, comment.id)}>
             <label>
-              <span className="sr-only">Trả lời {displayName(comment.author)}</span>
+              <span className="sr-only">{__translateUiText("Trả lời ")}{__translateUiValue((displayName(comment.author)))}</span>
               <textarea
                 required
                 maxLength="2000"
                 rows="2"
                 value={replyContent}
                 onChange={(event) => setReplyContent(event.target.value)}
-                placeholder={`Trả lời ${displayName(comment.author)}…`}
+                placeholder={__translateUiValue((`Trả lời ${displayName(comment.author)}…`))}
                 autoFocus
               />
             </label>
             <div className="reply-form-actions">
-              <button className="text-button" type="button" onClick={() => setReplyTarget(null)}>Hủy</button>
+              <button className="text-button" type="button" onClick={() => setReplyTarget(null)}>{__translateUiText("Hủy")}</button>
               <button className="primary-button" type="submit" disabled={replyStatus === 'submitting'}>
-                {replyStatus === 'submitting' ? 'Đang gửi...' : 'Gửi phản hồi'}
+                {__translateUiValue((replyStatus === 'submitting' ? 'Đang gửi...' : 'Gửi phản hồi'))}
               </button>
             </div>
           </form>
@@ -399,7 +399,7 @@ export function RecipeDetailPage() {
 
         {!isReply && comment.replies?.length > 0 && (
           <ul className="comment-list comment-children">
-            {comment.replies.map((reply) => renderComment(reply, true))}
+            {__translateUiValue((comment.replies.map((reply) => renderComment(reply, true))))}
           </ul>
         )}
       </div>
@@ -409,43 +409,42 @@ export function RecipeDetailPage() {
   return (
     <article className="recipe-detail">
       <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link to="/">Trang chủ</Link>
+        <Link to="/">{__translateUiText("Trang chủ")}</Link>
         <Icon name="chevron-right" size={13} />
-        <Link to="/cong-thuc">Công thức</Link>
-        {recipe.category && <><Icon name="chevron-right" size={13} /><Link to={`/cong-thuc?categoryId=${recipe.category.id}`}>{recipe.category.name}</Link></>}
+        <Link to="/cong-thuc">{__translateUiText("Công thức")}</Link>
+        {recipe.category && <><Icon name="chevron-right" size={13} /><Link to={`/cong-thuc?categoryId=${recipe.category.id}`}>{__translateUiValue((recipe.category.name))}</Link></>}
         <Icon name="chevron-right" size={13} />
-        <span aria-current="page">{recipe.title}</span>
+        <span aria-current="page">{__translateUiValue((recipe.title))}</span>
       </nav>
 
       {isAuthor && recipe.status !== 'PUBLISHED' && (
         <div className="author-status" role="status">
-          <strong>{STATUS_LABELS[recipe.status] || recipe.status}</strong>
-          {recipe.status === 'PENDING_REVIEW' && <span> Công thức đang chờ biên tập viên duyệt.</span>}
-          {recipe.reviewNote && <span> Ghi chú từ biên tập: {recipe.reviewNote}</span>}
+          <strong>{__translateUiValue((STATUS_LABELS[recipe.status] || recipe.status))}</strong>
+          {recipe.status === 'PENDING_REVIEW' && <span>{__translateUiText(" Công thức đang chờ biên tập viên duyệt.")}</span>}
+          {recipe.reviewNote && <span>{__translateUiText(" Ghi chú từ biên tập: ")}{__translateUiValue((recipe.reviewNote))}</span>}
         </div>
       )}
-      {recipe.hiddenAt && <p className="form-error">Công thức đang bị ẩn và chỉ bạn có thể xem.</p>}
+      {recipe.hiddenAt && <p className="form-error">{__translateUiText("Công thức đang bị ẩn và chỉ bạn có thể xem.")}</p>}
 
       <header className="detail-header">
         <div className="detail-heading">
-          <p className="eyebrow">{recipe.category?.name || 'Công thức cộng đồng'}</p>
-          <h1>{recipe.title}</h1>
-          {recipe.description && <p className="lead">{recipe.description}</p>}
+          <p className="eyebrow">{__translateUiValue((recipe.category?.name || 'Công thức cộng đồng'))}</p>
+          <h1>{__translateUiValue((recipe.title))}</h1>
+          {recipe.description && <p className="lead">{__translateUiValue((recipe.description))}</p>}
 
           <div className="detail-author">
             <Avatar person={recipe.author} size={44} />
             <div>
-              <Link className="detail-author-name" to={`/nguoi-dung/${recipe.author?.username}`}>{displayName(recipe.author)}</Link>
+              <Link className="detail-author-name" to={`/nguoi-dung/${recipe.author?.username}`}>{__translateUiValue((displayName(recipe.author)))}</Link>
               <span>
-                {recipe.publishedAt ? `Đăng ${formatDate(recipe.publishedAt)}` : 'Chưa xuất bản'}
-                {' · '}{recipe.viewCount ?? 0} lượt xem
-              </span>
+                {__translateUiValue((recipe.publishedAt ? `Đăng ${formatDate(recipe.publishedAt)}` : 'Chưa xuất bản'))}
+                {__translateUiValue((' · '))}{__translateUiValue((recipe.viewCount ?? 0))}{__translateUiText(" lượt xem\n              ")}</span>
             </div>
           </div>
 
           {recipe.tags?.length > 0 && (
-            <ul className="tag-list" aria-label="Thẻ công thức">
-              {recipe.tags.map(({ tag }) => <li key={tag.id}><Link className="keyword-chip" to={`/cong-thuc?tags=${tag.slug}`}>{tag.name}</Link></li>)}
+            <ul className="tag-list" aria-label={__translateUiText("Thẻ công thức")}>
+              {recipe.tags.map(({ tag }) => <li key={tag.id}><Link className="keyword-chip" to={`/cong-thuc?tags=${tag.slug}`}>{__translateUiValue((tag.name))}</Link></li>)}
             </ul>
           )}
         </div>
@@ -453,60 +452,58 @@ export function RecipeDetailPage() {
         <div className="detail-actions">
           {canEdit && (
             <Link className="secondary-button button-link" to={`/cong-thuc/${recipe.slug}/chinh-sua`}>
-              <Icon name="pen" size={16} />Chỉnh sửa
-            </Link>
+              <Icon name="pen" size={16} />{__translateUiText("Chỉnh sửa\n            ")}</Link>
           )}
           <button className={saved ? 'primary-button is-saved' : 'primary-button'} type="button" disabled={bookmarking} onClick={toggleBookmark}>
-            <Icon name="bookmark" size={16} />{saved ? 'Đã lưu' : 'Lưu công thức'}
+            <Icon name="bookmark" size={16} />{__translateUiValue((saved ? 'Đã lưu' : 'Lưu công thức'))}
           </button>
           <button className="secondary-button" type="button" onClick={shareRecipe}>
-            <Icon name="external" size={16} />Chia sẻ
-          </button>
+            <Icon name="external" size={16} />{__translateUiText("Chia sẻ\n          ")}</button>
           <button className="secondary-button" type="button" onClick={() => window.print()}>
             <Icon name="book" size={16} />In
           </button>
           {accessToken && collections.length > 0 && (
-            <select className="collection-select" value={collectionId} onChange={(event) => changeCollection(event.target.value)} aria-label="Bộ sưu tập lưu công thức">
-              <option value="">Không phân loại</option>
-              {collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}
+            <select className="collection-select" value={collectionId} onChange={(event) => changeCollection(event.target.value)} aria-label={__translateUiText("Bộ sưu tập lưu công thức")}>
+              <option value="">{__translateUiText("Không phân loại")}</option>
+              {collections.map((collection) => <option key={collection.id} value={collection.id}>{__translateUiValue((collection.name))}</option>)}
             </select>
           )}
         </div>
       </header>
 
-      {reportMessage && <p className="form-success" role="status">{reportMessage}</p>}
-      {shareMessage && <p className="form-success" role="status">{shareMessage}</p>}
+      {reportMessage && <p className="form-success" role="status">{__translateUiValue((reportMessage))}</p>}
+      {shareMessage && <p className="form-success" role="status">{__translateUiValue((shareMessage))}</p>}
 
       <div className="detail-hero">
         {recipe.coverImage?.secureUrl ? (
-          <img className="recipe-cover" src={optimizedImageUrl(recipe.coverImage.secureUrl, { width: 1200, height: 700 })} alt={`Ảnh món ${recipe.title}`} width="1200" height="700" />
+          <img className="recipe-cover" src={optimizedImageUrl(recipe.coverImage.secureUrl, { width: 1200, height: 700 })} alt={__translateUiValue((`Ảnh món ${recipe.title}`))} width="1200" height="700" />
         ) : (
-          <div className="recipe-cover recipe-cover-placeholder" role="img" aria-label={`Công thức ${recipe.title} chưa có ảnh`}>
+          <div className="recipe-cover recipe-cover-placeholder" role="img" aria-label={__translateUiValue((`Công thức ${recipe.title} chưa có ảnh`))}>
             <Icon name="chef" size={46} />
-            <span>{recipe.category?.name || 'Bếp Nhà'}</span>
+            <span>{__translateUiValue((recipe.category?.name || 'Bếp Nhà'))}</span>
           </div>
         )}
       </div>
 
       <div className="detail-stats">
-        <div><Icon name="clock" size={19} /><span><strong>{recipe.prepTimeMinutes ?? '—'}</strong><small>phút chuẩn bị</small></span></div>
-        <div><Icon name="flame" size={19} /><span><strong>{recipe.cookTimeMinutes ?? '—'}</strong><small>phút nấu</small></span></div>
-        <div><Icon name="clock" size={19} /><span><strong>{recipe.totalTimeMinutes ?? '—'}</strong><small>phút tổng</small></span></div>
-        <div><Icon name="users" size={19} /><span><strong>{recipe.servings ?? '—'}</strong><small>khẩu phần</small></span></div>
-        <div><Icon name="chef" size={19} /><span><strong>{DIFFICULTY_LABELS[recipe.difficulty] || 'Dễ'}</strong><small>độ khó</small></span></div>
-        <div><Icon name="heart" size={19} /><span><strong>{recipe.saveCount ?? 0}</strong><small>lượt lưu</small></span></div>
+        <div><Icon name="clock" size={19} /><span><strong>{__translateUiValue((recipe.prepTimeMinutes ?? '—'))}</strong><small>{__translateUiText("phút chuẩn bị")}</small></span></div>
+        <div><Icon name="flame" size={19} /><span><strong>{__translateUiValue((recipe.cookTimeMinutes ?? '—'))}</strong><small>{__translateUiText("phút nấu")}</small></span></div>
+        <div><Icon name="clock" size={19} /><span><strong>{__translateUiValue((recipe.totalTimeMinutes ?? '—'))}</strong><small>{__translateUiText("phút tổng")}</small></span></div>
+        <div><Icon name="users" size={19} /><span><strong>{__translateUiValue((recipe.servings ?? '—'))}</strong><small>{__translateUiText("khẩu phần")}</small></span></div>
+        <div><Icon name="chef" size={19} /><span><strong>{__translateUiValue((DIFFICULTY_LABELS[recipe.difficulty] || 'Dễ'))}</strong><small>{__translateUiText("độ khó")}</small></span></div>
+        <div><Icon name="heart" size={19} /><span><strong>{__translateUiValue((recipe.saveCount ?? 0))}</strong><small>{__translateUiText("lượt lưu")}</small></span></div>
       </div>
 
       {recipe.images?.length > 0 && (
-        <section className="recipe-gallery" aria-label="Ảnh bổ sung của công thức">
-          <h2>Ảnh bổ sung</h2>
+        <section className="recipe-gallery" aria-label={__translateUiText("Ảnh bổ sung của công thức")}>
+          <h2>{__translateUiText("Ảnh bổ sung")}</h2>
           <ul className="recipe-gallery-grid">
             {recipe.images.map((image, index) => image.mediaAsset?.secureUrl && (
               <li key={image.id}>
                 <a href={image.mediaAsset.secureUrl} target="_blank" rel="noreferrer">
                   <img
                     src={optimizedImageUrl(image.mediaAsset.secureUrl, { width: 480, height: 360 })}
-                    alt={`Ảnh bổ sung ${index + 1} của ${recipe.title}`}
+                    alt={__translateUiValue((`Ảnh bổ sung ${index + 1} của ${recipe.title}`))}
                     loading="lazy"
                     width="480"
                     height="360"
@@ -521,34 +518,34 @@ export function RecipeDetailPage() {
       <div className="detail-columns">
         <aside className="ingredients-panel">
           <div className="ingredient-heading">
-            <h2>Nguyên liệu</h2>
+            <h2>{__translateUiText("Nguyên liệu")}</h2>
             <div className="serving-control">
-              <button className="icon-button" type="button" aria-label="Giảm khẩu phần" onClick={() => setServings((current) => Math.max(1, current - 1))}>−</button>
-              <span>{servings} phần</span>
-              <button className="icon-button" type="button" aria-label="Tăng khẩu phần" onClick={() => setServings((current) => current + 1)}>+</button>
-              {recipe.servings && servings !== recipe.servings && <button className="text-button" type="button" onClick={() => setServings(recipe.servings)}>Đặt lại</button>}
+              <button className="icon-button" type="button" aria-label={__translateUiText("Giảm khẩu phần")} onClick={() => setServings((current) => Math.max(1, current - 1))}>{__translateUiText("−")}</button>
+              <span>{__translateUiValue((servings))}{__translateUiText(" phần")}</span>
+              <button className="icon-button" type="button" aria-label={__translateUiText("Tăng khẩu phần")} onClick={() => setServings((current) => current + 1)}>+</button>
+              {recipe.servings && servings !== recipe.servings && <button className="text-button" type="button" onClick={() => setServings(recipe.servings)}>{__translateUiText("Đặt lại")}</button>}
             </div>
           </div>
           <ul className="ingredient-list">
             {recipe.ingredients.map((ingredient) => (
               <li key={ingredient.id}>
-                <span>{ingredient.displayName}{ingredient.isOptional ? ' (tùy chọn)' : ''}</span>
-                <span>{[scaleQuantity(ingredient.quantity, servingFactor), ingredient.unit].filter(Boolean).join(' ') || 'Vừa đủ'}</span>
+                <span>{__translateUiValue((ingredient.displayName))}{__translateUiValue((ingredient.isOptional ? ' (tùy chọn)' : ''))}</span>
+                <span>{__translateUiValue(([scaleQuantity(ingredient.quantity, servingFactor), ingredient.unit].filter(Boolean).join(' ') || 'Vừa đủ'))}</span>
               </li>
             ))}
           </ul>
-          <p className="ingredient-note"><Icon name="leaf" size={15} />Khẩu phần được quy đổi tự động theo số người ăn.</p>
+          <p className="ingredient-note"><Icon name="leaf" size={15} />{__translateUiText("Khẩu phần được quy đổi tự động theo số người ăn.")}</p>
         </aside>
 
         <section className="steps-panel">
-          <h2>Cách làm</h2>
+          <h2>{__translateUiText("Cách làm")}</h2>
           <ol className="steps-list">
             {recipe.steps.map((step) => (
               <li key={step.id}>
-                <span className="step-number">{step.stepNumber}</span>
+                <span className="step-number">{__translateUiValue((step.stepNumber))}</span>
                 <div>
-                  <p>{step.instruction}</p>
-                  {step.durationMinutes != null && <small><Icon name="clock" size={14} />{step.durationMinutes} phút</small>}
+                  <p>{__translateUiValue((step.instruction))}</p>
+                  {step.durationMinutes != null && <small><Icon name="clock" size={14} />{__translateUiValue((step.durationMinutes))}{__translateUiText(" phút")}</small>}
                 </div>
               </li>
             ))}
@@ -560,14 +557,14 @@ export function RecipeDetailPage() {
         <section className="recipe-notes">
           <div className="section-heading">
             <div>
-              <h2>Mẹo và ghi chú</h2>
-              <p>Những điều giúp món ăn ngon hơn.</p>
+              <h2>{__translateUiText("Mẹo và ghi chú")}</h2>
+              <p>{__translateUiText("Những điều giúp món ăn ngon hơn.")}</p>
             </div>
           </div>
           <div className="notes-grid">
-            {recipe.tips && <article><span aria-hidden="true"><Icon name="sparkles" size={20} /></span><h3>Mẹo nấu ăn</h3><p>{recipe.tips}</p></article>}
-            {recipe.substitutions && <article><span aria-hidden="true"><Icon name="leaf" size={20} /></span><h3>Gợi ý thay thế</h3><p>{recipe.substitutions}</p></article>}
-            {recipe.storageInstructions && <article><span aria-hidden="true"><Icon name="book" size={20} /></span><h3>Bảo quản</h3><p>{recipe.storageInstructions}</p></article>}
+            {recipe.tips && <article><span aria-hidden="true"><Icon name="sparkles" size={20} /></span><h3>{__translateUiText("Mẹo nấu ăn")}</h3><p>{__translateUiValue((recipe.tips))}</p></article>}
+            {recipe.substitutions && <article><span aria-hidden="true"><Icon name="leaf" size={20} /></span><h3>{__translateUiText("Gợi ý thay thế")}</h3><p>{__translateUiValue((recipe.substitutions))}</p></article>}
+            {recipe.storageInstructions && <article><span aria-hidden="true"><Icon name="book" size={20} /></span><h3>{__translateUiText("Bảo quản")}</h3><p>{__translateUiValue((recipe.storageInstructions))}</p></article>}
           </div>
         </section>
       )}
@@ -575,41 +572,41 @@ export function RecipeDetailPage() {
       <section className="cooksnap-section">
         <div className="section-heading">
           <div>
-            <h2>Ảnh đã nấu <span className="count-badge">{cooksnaps.length}</span></h2>
-            <p>Thành quả từ những người đã thử công thức này.</p>
+            <h2>{__translateUiText("Ảnh đã nấu ")}<span className="count-badge">{__translateUiValue((cooksnaps.length))}</span></h2>
+            <p>{__translateUiText("Thành quả từ những người đã thử công thức này.")}</p>
           </div>
         </div>
-        {cooksnapError && <p className="form-error">{cooksnapError.message}</p>}
+        {cooksnapError && <p className="form-error">{__translateUiValue((cooksnapError.message))}</p>}
         {cooksnaps.length ? (
           <div className="cooksnap-grid">
             {cooksnaps.map((cooksnap) => (
               <figure key={cooksnap.id}>
-                <img src={optimizedImageUrl(cooksnap.imageUrl, { width: 480, height: 360 })} alt={`Món ${recipe.title} do ${displayName(cooksnap.author)} thực hiện`} loading="lazy" width="480" height="360" />
+                <img src={optimizedImageUrl(cooksnap.imageUrl, { width: 480, height: 360 })} alt={__translateUiValue((`Món ${recipe.title} do ${displayName(cooksnap.author)} thực hiện`))} loading="lazy" width="480" height="360" />
                 <figcaption>
                   <div className="cooksnap-author">
                     <Avatar person={cooksnap.author} size={28} />
-                    <strong>{displayName(cooksnap.author)}</strong>
+                    <strong>{__translateUiValue((displayName(cooksnap.author)))}</strong>
                   </div>
                   {editingCooksnapId === cooksnap.id ? (
                     <span className="figure-actions">
                       <input
-                        aria-label="Sửa nhận xét ảnh đã nấu"
+                        aria-label={__translateUiText("Sửa nhận xét ảnh đã nấu")}
                         maxLength="1000"
                         value={editCaption}
                         onChange={(event) => setEditCaption(event.target.value)}
-                        placeholder="Nhận xét cho ảnh đã nấu"
+                        placeholder={__translateUiText("Nhận xét cho ảnh đã nấu")}
                       />
-                      <button className="text-button" type="button" onClick={() => saveCooksnap(cooksnap)}>Lưu</button>
-                      <button className="text-button" type="button" onClick={() => { setEditingCooksnapId(null); setEditCaption(''); }}>Hủy</button>
+                      <button className="text-button" type="button" onClick={() => saveCooksnap(cooksnap)}>{__translateUiText("Lưu")}</button>
+                      <button className="text-button" type="button" onClick={() => { setEditingCooksnapId(null); setEditCaption(''); }}>{__translateUiText("Hủy")}</button>
                     </span>
                   ) : (
                     <>
-                      {cooksnap.caption && <p>{cooksnap.caption}</p>}
+                      {cooksnap.caption && <p>{__translateUiValue((cooksnap.caption))}</p>}
                       {accessToken && (
                         <span className="figure-actions">
-                          {cooksnap.authorId === user?.id && <button className="text-button" type="button" onClick={() => { setEditingCooksnapId(cooksnap.id); setEditCaption(cooksnap.caption || ''); }}>Sửa</button>}
-                          {cooksnap.authorId === user?.id && <button className="text-button" type="button" onClick={() => removeCooksnap(cooksnap)}>Xóa</button>}
-                          <button className="text-button" type="button" onClick={() => reportCommunityItem('COOKSNAP', cooksnap.id)}>Báo cáo</button>
+                          {cooksnap.authorId === user?.id && <button className="text-button" type="button" onClick={() => { setEditingCooksnapId(cooksnap.id); setEditCaption(cooksnap.caption || ''); }}>{__translateUiText("Sửa")}</button>}
+                          {cooksnap.authorId === user?.id && <button className="text-button" type="button" onClick={() => removeCooksnap(cooksnap)}>{__translateUiText("Xóa")}</button>}
+                          <button className="text-button" type="button" onClick={() => reportCommunityItem('COOKSNAP', cooksnap.id)}>{__translateUiText("Báo cáo")}</button>
                         </span>
                       )}
                     </>
@@ -618,28 +615,28 @@ export function RecipeDetailPage() {
               </figure>
             ))}
           </div>
-        ) : <p className="section-empty">Chưa có ảnh đã nấu. Hãy là người đầu tiên thử món này.</p>}
+        ) : <p className="section-empty">{__translateUiText("Chưa có ảnh đã nấu. Hãy là người đầu tiên thử món này.")}</p>}
 
         {accessToken && (
           <form className="cooksnap-form" onSubmit={submitCooksnap}>
-            <h3>Chia sẻ ảnh món bạn đã nấu</h3>
+            <h3>{__translateUiText("Chia sẻ ảnh món bạn đã nấu")}</h3>
             <div className="cooksnap-form-grid">
               <label className="file-field">
-                <span>Chọn ảnh</span>
+                <span>{__translateUiText("Chọn ảnh")}</span>
                 <input type="file" accept="image/jpeg,image/png,image/webp" required={!imageUrl} onChange={(event) => setImageFile(event.target.files?.[0] || null)} />
               </label>
               <label>
-                <span>Hoặc URL ảnh</span>
+                <span>{__translateUiText("Hoặc URL ảnh")}</span>
                 <input type="url" value={imageUrl} placeholder="https://..." onChange={(event) => setImageUrl(event.target.value)} />
               </label>
               <label>
-                <span>Nhận xét</span>
-                <textarea rows="2" maxLength="1000" value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Món ăn của bạn thế nào?" />
+                <span>{__translateUiText("Nhận xét")}</span>
+                <textarea rows="2" maxLength="1000" value={caption} onChange={(event) => setCaption(event.target.value)} placeholder={__translateUiText("Món ăn của bạn thế nào?")} />
               </label>
             </div>
-            {imagePreview && <img className="cooksnap-upload-preview" src={imagePreview} alt="Xem trước ảnh đã chọn" />}
+            {imagePreview && <img className="cooksnap-upload-preview" src={imagePreview} alt={__translateUiText("Xem trước ảnh đã chọn")} />}
             <button className="primary-button" type="submit" disabled={cooksnapStatus === 'submitting'}>
-              {cooksnapStatus === 'submitting' ? 'Đang upload...' : 'Đăng ảnh đã nấu'}
+              {__translateUiValue((cooksnapStatus === 'submitting' ? 'Đang upload...' : 'Đăng ảnh đã nấu'))}
             </button>
           </form>
         )}
@@ -648,45 +645,45 @@ export function RecipeDetailPage() {
       <section className="comments-section">
         <div className="section-heading">
           <div>
-            <h2>Bình luận <span className="count-badge">{comments.length + replyCount}</span></h2>
-            <p>Hỏi đáp, góp ý và chia sẻ kinh nghiệm nấu món.</p>
+            <h2>{__translateUiText("Bình luận ")}<span className="count-badge">{__translateUiValue((comments.length + replyCount))}</span></h2>
+            <p>{__translateUiText("Hỏi đáp, góp ý và chia sẻ kinh nghiệm nấu món.")}</p>
           </div>
         </div>
-        {commentError && <p className="form-error">{commentError.message}</p>}
+        {commentError && <p className="form-error">{__translateUiValue((commentError.message))}</p>}
 
         {accessToken ? (
           <form className="comment-form" onSubmit={submitComment}>
             <Avatar person={user} size={40} />
             <div className="comment-form-main">
               <label>
-                <span className="sr-only">Viết bình luận</span>
-                <textarea required maxLength="2000" rows="3" value={commentContent} onChange={(event) => setCommentContent(event.target.value)} placeholder="Bạn đã nấu món này chưa? Chia sẻ cảm nhận nhé…" />
+                <span className="sr-only">{__translateUiText("Viết bình luận")}</span>
+                <textarea required maxLength="2000" rows="3" value={commentContent} onChange={(event) => setCommentContent(event.target.value)} placeholder={__translateUiText("Bạn đã nấu món này chưa? Chia sẻ cảm nhận nhé…")} />
               </label>
               <button className="primary-button" type="submit" disabled={commentStatus === 'submitting'}>
-                {commentStatus === 'submitting' ? 'Đang gửi...' : 'Đăng bình luận'}
+                {__translateUiValue((commentStatus === 'submitting' ? 'Đang gửi...' : 'Đăng bình luận'))}
               </button>
             </div>
           </form>
-        ) : <p className="section-empty"><Link to="/dang-nhap">Đăng nhập</Link> để bình luận.</p>}
+        ) : <p className="section-empty"><Link to="/dang-nhap">{__translateUiText("Đăng nhập")}</Link>{__translateUiText(" để bình luận.")}</p>}
 
         {comments.length ? (
           <ul className="comment-list">
-            {comments.map((comment) => renderComment(comment))}
+            {__translateUiValue((comments.map((comment) => renderComment(comment))))}
           </ul>
-        ) : <p className="section-empty">Chưa có bình luận. Hãy mở đầu cuộc trò chuyện.</p>}
+        ) : <p className="section-empty">{__translateUiText("Chưa có bình luận. Hãy mở đầu cuộc trò chuyện.")}</p>}
       </section>
 
       <details className="report-section">
         <summary>
-          <span><Icon name="alert" size={17} />Báo cáo công thức</span>
+          <span><Icon name="alert" size={17} />{__translateUiText("Báo cáo công thức")}</span>
           <Icon name="chevron-down" size={17} />
         </summary>
         <div className="report-form">
-          {!accessToken ? <p>Hãy <Link to="/dang-nhap">đăng nhập</Link> để báo cáo nội dung.</p> : (
+          {!accessToken ? <p>{__translateUiText("Hãy ")}<Link to="/dang-nhap">{__translateUiText("đăng nhập")}</Link>{__translateUiText(" để báo cáo nội dung.")}</p> : (
             <>
-              <label>Lý do<select value={reportReason} onChange={(event) => setReportReason(event.target.value)} aria-label="Lý do báo cáo">{REPORT_REASONS.map((reason) => <option key={reason.value} value={reason.value}>{reason.label}</option>)}</select></label>
-              <label>Mô tả thêm<textarea rows="2" maxLength="1000" value={reportDescription} onChange={(event) => setReportDescription(event.target.value)} /></label>
-              <button className="secondary-button" type="button" onClick={report}>Gửi báo cáo</button>
+              <label>{__translateUiText("Lý do")}<select value={reportReason} onChange={(event) => setReportReason(event.target.value)} aria-label={__translateUiText("Lý do báo cáo")}>{REPORT_REASONS.map((reason) => <option key={reason.value} value={reason.value}>{__translateUiValue((reason.label))}</option>)}</select></label>
+              <label>{__translateUiText("Mô tả thêm")}<textarea rows="2" maxLength="1000" value={reportDescription} onChange={(event) => setReportDescription(event.target.value)} /></label>
+              <button className="secondary-button" type="button" onClick={report}>{__translateUiText("Gửi báo cáo")}</button>
             </>
           )}
         </div>
@@ -695,11 +692,11 @@ export function RecipeDetailPage() {
       <section className="related-section">
         <div className="section-heading">
           <div>
-            <h2>Công thức liên quan</h2>
-            <p>Cùng danh mục, có thể bạn sẽ thích.</p>
+            <h2>{__translateUiText("Công thức liên quan")}</h2>
+            <p>{__translateUiText("Cùng danh mục, có thể bạn sẽ thích.")}</p>
           </div>
         </div>
-        {related.length ? <div className="recipe-grid">{related.map((item) => <RecipeCard key={item.id} recipe={item} />)}</div> : <p className="section-empty">Chưa có công thức liên quan.</p>}
+        {related.length ? <div className="recipe-grid">{related.map((item) => <RecipeCard key={item.id} recipe={item} />)}</div> : <p className="section-empty">{__translateUiText("Chưa có công thức liên quan.")}</p>}
       </section>
     </article>
   );

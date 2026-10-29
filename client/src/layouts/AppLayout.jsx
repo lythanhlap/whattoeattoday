@@ -1,3 +1,4 @@
+import { localizeText as __translateUiText, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
@@ -19,6 +20,7 @@ function navClass({ isActive }) {
 }
 
 export function AppLayout() {
+  const { locale, setLocale } = useLocale();
   const { user, isAuthenticated, isLoading, accessToken, signOut } = useAuth();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -67,21 +69,21 @@ export function AppLayout() {
 
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#main-content">Bỏ qua điều hướng</a>
+      <a className="skip-link" href="#main-content">{__translateUiText("Bỏ qua điều hướng")}</a>
 
       <header className="site-header" ref={headerRef}>
         <div className="site-header-inner">
-          <Link className="brand" to="/" aria-label="Bếp Nhà - trang chủ">
+          <Link className="brand" to="/" aria-label={__translateUiText("Bếp Nhà - trang chủ")}>
             <span className="brand-mark" aria-hidden="true"><Icon name="chef" size={22} /></span>
             <span className="brand-text">
-              <span className="brand-name">Bếp Nhà</span>
-              <span className="brand-tagline">công thức nhà làm</span>
+              <span className="brand-name">{__translateUiText("Bếp Nhà")}</span>
+              <span className="brand-tagline">{__translateUiText("công thức nhà làm")}</span>
             </span>
           </Link>
 
-          <nav className="site-nav" aria-label="Điều hướng chính">
+          <nav className="site-nav" aria-label={__translateUiText("Điều hướng chính")}>
             {PRIMARY_LINKS.map((link) => (
-              <NavLink key={link.to} to={link.to} className={navClass}>{link.label}</NavLink>
+              <NavLink key={link.to} to={link.to} className={navClass}>{__translateUiValue((link.label))}</NavLink>
             ))}
             {!isLoading && isAuthenticated && (
               <NavLink to="/feed" className={navClass}>Feed</NavLink>
@@ -89,9 +91,21 @@ export function AppLayout() {
           </nav>
 
           <div className="header-actions">
+            <label className="locale-select-label">
+              <span className="sr-only">{__translateUiText("Language / Ngôn ngữ")}</span>
+              <select
+                className="locale-select"
+                aria-label={__translateUiText("Language / Ngôn ngữ")}
+                value={locale}
+                onChange={(event) => setLocale(event.target.value)}
+              >
+                <option value="vi">{__translateUiText("Tiếng Việt")}</option>
+                <option value="en">English</option>
+              </select>
+            </label>
             {!isLoading && !isAuthenticated && (
               <>
-                <Link className="text-link header-signin" to="/dang-nhap">Đăng nhập</Link>
+                <Link className="text-link header-signin" to="/dang-nhap">{__translateUiText("Đăng nhập")}</Link>
                 <Link className="primary-button header-cta" to="/dang-ky">Tham gia</Link>
               </>
             )}
@@ -99,13 +113,11 @@ export function AppLayout() {
             {!isLoading && isAuthenticated && (
               <>
                 <Link className="primary-button header-cta" to="/cong-thuc-moi">
-                  <Icon name="plus" size={17} />
-                  Viết công thức
-                </Link>
+                  <Icon name="plus" size={17} />{__translateUiText("\n                  Viết công thức\n                ")}</Link>
 
-                <Link className="icon-button notification-button" to="/thong-bao" aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}>
+                <Link className="icon-button notification-button" to="/thong-bao" aria-label={__translateUiValue((unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'))}>
                   <Icon name="bell" size={21} />
-                  {unread > 0 && <span className="notification-badge">{unread > 9 ? '9+' : unread}</span>}
+                  {unread > 0 && <span className="notification-badge">{__translateUiValue((unread > 9 ? '9+' : unread))}</span>}
                 </Link>
 
                 <div className="user-menu">
@@ -119,27 +131,27 @@ export function AppLayout() {
                     {user?.profile?.avatarUrl ? (
                       <img className="user-chip-avatar" src={user.profile.avatarUrl} alt="" width="34" height="34" />
                     ) : (
-                      <span className="user-chip-avatar user-chip-initial" aria-hidden="true">{initials(user)}</span>
+                      <span className="user-chip-avatar user-chip-initial" aria-hidden="true">{__translateUiValue((initials(user)))}</span>
                     )}
-                    <span className="user-chip-name">{user?.profile?.displayName || user?.username}</span>
+                    <span className="user-chip-name">{__translateUiValue((user?.profile?.displayName || user?.username))}</span>
                     <Icon name="chevron-down" size={16} className="user-chip-caret" />
                   </button>
 
                   {userMenuOpen && (
                     <>
-                      <button className="menu-backdrop" type="button" aria-label="Đóng menu" tabIndex={-1} onClick={() => setUserMenuOpen(false)} />
+                      <button className="menu-backdrop" type="button" aria-label={__translateUiText("Đóng menu")} tabIndex={-1} onClick={() => setUserMenuOpen(false)} />
                       <div className="user-menu-panel" role="menu">
                         <div className="user-menu-head">
-                          <strong>{user?.profile?.displayName || user?.username}</strong>
-                          <span>@{user?.username}</span>
+                          <strong>{__translateUiValue((user?.profile?.displayName || user?.username))}</strong>
+                          <span>@{__translateUiValue((user?.username))}</span>
                         </div>
-                        <Link role="menuitem" to="/tai-khoan" onClick={() => setUserMenuOpen(false)}><Icon name="user" size={17} />Tài khoản</Link>
-                        <Link role="menuitem" to="/cong-thuc?mine=true" onClick={() => setUserMenuOpen(false)}><Icon name="book" size={17} />Công thức của tôi</Link>
-                        <Link role="menuitem" to="/thong-bao" onClick={() => setUserMenuOpen(false)}><Icon name="bell" size={17} />Thông báo</Link>
-                        {isEditor && <Link role="menuitem" to="/bien-tap" onClick={() => setUserMenuOpen(false)}><Icon name="sparkles" size={17} />Biên tập</Link>}
-                        {isModerator && <Link role="menuitem" to="/moderation" onClick={() => setUserMenuOpen(false)}><Icon name="shield" size={17} />Kiểm duyệt</Link>}
-                        {role === 'ADMIN' && <Link role="menuitem" to="/admin" onClick={() => setUserMenuOpen(false)}><Icon name="shield" size={17} />Quản trị</Link>}
-                        <button role="menuitem" type="button" onClick={handleSignOut}><Icon name="logout" size={17} />Đăng xuất</button>
+                        <Link role="menuitem" to="/tai-khoan" onClick={() => setUserMenuOpen(false)}><Icon name="user" size={17} />{__translateUiText("Tài khoản")}</Link>
+                        <Link role="menuitem" to="/cong-thuc?mine=true" onClick={() => setUserMenuOpen(false)}><Icon name="book" size={17} />{__translateUiText("Công thức của tôi")}</Link>
+                        <Link role="menuitem" to="/thong-bao" onClick={() => setUserMenuOpen(false)}><Icon name="bell" size={17} />{__translateUiText("Thông báo")}</Link>
+                        {isEditor && <Link role="menuitem" to="/bien-tap" onClick={() => setUserMenuOpen(false)}><Icon name="sparkles" size={17} />{__translateUiText("Biên tập")}</Link>}
+                        {isModerator && <Link role="menuitem" to="/moderation" onClick={() => setUserMenuOpen(false)}><Icon name="shield" size={17} />{__translateUiText("Kiểm duyệt")}</Link>}
+                        {role === 'ADMIN' && <Link role="menuitem" to="/admin" onClick={() => setUserMenuOpen(false)}><Icon name="shield" size={17} />{__translateUiText("Quản trị")}</Link>}
+                        <button role="menuitem" type="button" onClick={handleSignOut}><Icon name="logout" size={17} />{__translateUiText("Đăng xuất")}</button>
                       </div>
                     </>
                   )}
@@ -152,7 +164,7 @@ export function AppLayout() {
               type="button"
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
-              aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'}
+              aria-label={__translateUiValue((menuOpen ? 'Đóng menu' : 'Mở menu'))}
               onClick={() => setMenuOpen((open) => !open)}
             >
               <Icon name={menuOpen ? 'close' : 'menu'} size={22} />
@@ -161,27 +173,26 @@ export function AppLayout() {
         </div>
 
         {menuOpen && (
-          <nav className="mobile-nav" id="mobile-nav" aria-label="Điều hướng di động">
+          <nav className="mobile-nav" id="mobile-nav" aria-label={__translateUiText("Điều hướng di động")}>
             {PRIMARY_LINKS.map((link) => (
-              <NavLink key={link.to} to={link.to} className={navClass}>{link.label}</NavLink>
+              <NavLink key={link.to} to={link.to} className={navClass}>{__translateUiValue((link.label))}</NavLink>
             ))}
             {isAuthenticated && <NavLink to="/feed" className={navClass}>Feed</NavLink>}
-            {isAuthenticated && <NavLink to="/thong-bao" className={navClass}>Thông báo</NavLink>}
-            {isAuthenticated && <NavLink to="/cong-thuc-moi" className={navClass}>Viết công thức</NavLink>}
-            {isAuthenticated && <NavLink to="/tai-khoan" className={navClass}>Tài khoản</NavLink>}
-            {isEditor && <NavLink to="/bien-tap" className={navClass}>Biên tập</NavLink>}
-            {isModerator && <NavLink to="/moderation" className={navClass}>Kiểm duyệt</NavLink>}
-            {role === 'ADMIN' && <NavLink to="/admin" className={navClass}>Quản trị</NavLink>}
+            {isAuthenticated && <NavLink to="/thong-bao" className={navClass}>{__translateUiText("Thông báo")}</NavLink>}
+            {isAuthenticated && <NavLink to="/cong-thuc-moi" className={navClass}>{__translateUiText("Viết công thức")}</NavLink>}
+            {isAuthenticated && <NavLink to="/tai-khoan" className={navClass}>{__translateUiText("Tài khoản")}</NavLink>}
+            {isEditor && <NavLink to="/bien-tap" className={navClass}>{__translateUiText("Biên tập")}</NavLink>}
+            {isModerator && <NavLink to="/moderation" className={navClass}>{__translateUiText("Kiểm duyệt")}</NavLink>}
+            {role === 'ADMIN' && <NavLink to="/admin" className={navClass}>{__translateUiText("Quản trị")}</NavLink>}
             {!isLoading && !isAuthenticated && (
               <div className="mobile-nav-auth">
-                <Link className="secondary-button button-link" to="/dang-nhap">Đăng nhập</Link>
+                <Link className="secondary-button button-link" to="/dang-nhap">{__translateUiText("Đăng nhập")}</Link>
                 <Link className="primary-button button-link" to="/dang-ky">Tham gia</Link>
               </div>
             )}
             {isAuthenticated && (
               <button className="text-button mobile-signout" type="button" onClick={handleSignOut}>
-                <Icon name="logout" size={17} />Đăng xuất
-              </button>
+                <Icon name="logout" size={17} />{__translateUiText("Đăng xuất\n              ")}</button>
             )}
           </nav>
         )}
@@ -197,34 +208,34 @@ export function AppLayout() {
             <Link className="brand" to="/">
               <span className="brand-mark" aria-hidden="true"><Icon name="chef" size={22} /></span>
               <span className="brand-text">
-                <span className="brand-name">Bếp Nhà</span>
-                <span className="brand-tagline">công thức nhà làm</span>
+                <span className="brand-name">{__translateUiText("Bếp Nhà")}</span>
+                <span className="brand-tagline">{__translateUiText("công thức nhà làm")}</span>
               </span>
             </Link>
-            <p>Cộng đồng chia sẻ công thức nấu ăn Việt Nam: món nhà làm, món chay, eat clean và những bữa cơm ấm cúng.</p>
+            <p>{__translateUiText("Cộng đồng chia sẻ công thức nấu ăn Việt Nam: món nhà làm, món chay, eat clean và những bữa cơm ấm cúng.")}</p>
           </div>
           <div className="footer-column">
-            <h2>Khám phá</h2>
-            <Link to="/cong-thuc">Tất cả công thức</Link>
-            <Link to="/cong-thuc?sort=popular">Được lưu nhiều</Link>
-            <Link to="/cong-thuc?hasCooksnap=true">Ảnh đã nấu</Link>
-            <Link to="/thu-thach">Thử thách nấu ăn</Link>
+            <h2>{__translateUiText("Khám phá")}</h2>
+            <Link to="/cong-thuc">{__translateUiText("Tất cả công thức")}</Link>
+            <Link to="/cong-thuc?sort=popular">{__translateUiText("Được lưu nhiều")}</Link>
+            <Link to="/cong-thuc?hasCooksnap=true">{__translateUiText("Ảnh đã nấu")}</Link>
+            <Link to="/thu-thach">{__translateUiText("Thử thách nấu ăn")}</Link>
           </div>
           <div className="footer-column">
-            <h2>Cộng đồng</h2>
-            <Link to="/feed">Feed của bạn</Link>
-            <Link to="/thong-bao">Thông báo</Link>
-            <Link to="/cong-thuc-moi">Chia sẻ công thức</Link>
-            <Link to="/tai-khoan">Tài khoản</Link>
+            <h2>{__translateUiText("Cộng đồng")}</h2>
+            <Link to="/feed">{__translateUiText("Feed của bạn")}</Link>
+            <Link to="/thong-bao">{__translateUiText("Thông báo")}</Link>
+            <Link to="/cong-thuc-moi">{__translateUiText("Chia sẻ công thức")}</Link>
+            <Link to="/tai-khoan">{__translateUiText("Tài khoản")}</Link>
           </div>
           <div className="footer-column">
-            <h2>Về Bếp Nhà</h2>
-            <p className="footer-note">Nội dung do cộng đồng đóng góp. Hãy tôn trọng bản quyền và ghi rõ nguồn ảnh.</p>
+            <h2>{__translateUiText("Về Bếp Nhà")}</h2>
+            <p className="footer-note">{__translateUiText("Nội dung do cộng đồng đóng góp. Hãy tôn trọng bản quyền và ghi rõ nguồn ảnh.")}</p>
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Bếp Nhà</span>
-          <span>Nấu ăn bằng cả tấm lòng.</span>
+          <span>{__translateUiText("© ")}{__translateUiValue((new Date().getFullYear()))}{__translateUiText(" Bếp Nhà")}</span>
+          <span>{__translateUiText("Nấu ăn bằng cả tấm lòng.")}</span>
         </div>
       </footer>
     </div>

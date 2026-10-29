@@ -1,3 +1,4 @@
+import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AuthFormMessage } from '../features/auth/AuthFormMessage.jsx';
@@ -50,40 +51,36 @@ export function RegisterPage() {
   return (
     <section className="auth-page" aria-labelledby="register-title">
       <div className="auth-intro">
-        <p className="eyebrow">Cùng vào bếp</p>
-        <h1 id="register-title">Tạo góc nhỏ cho những món ngon</h1>
-        <p className="lead">Tham gia cộng đồng, lưu công thức yêu thích và chia sẻ món ăn do chính bạn thực hiện.</p>
+        <p className="eyebrow">{__translateUiText("Cùng vào bếp")}</p>
+        <h1 id="register-title">{__translateUiText("Tạo góc nhỏ cho những món ngon")}</h1>
+        <p className="lead">{__translateUiText("Tham gia cộng đồng, lưu công thức yêu thích và chia sẻ món ăn do chính bạn thực hiện.")}</p>
       </div>
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <div className="form-heading">
-          <h2>Tạo tài khoản</h2>
-          <p>Chỉ mất một phút để bắt đầu.</p>
+          <h2>{__translateUiText("Tạo tài khoản")}</h2>
+          <p>{__translateUiText("Chỉ mất một phút để bắt đầu.")}</p>
         </div>
-        <label>
-          Tên hiển thị
-          <input name="displayName" value={form.displayName} onChange={updateField} autoComplete="name" />
-          {fieldErrors.displayName && <span className="field-error">{fieldErrors.displayName}</span>}
+        <label>{__translateUiText("\n          Tên hiển thị\n          ")}<input name="displayName" value={form.displayName} onChange={updateField} autoComplete="name" />
+          {fieldErrors.displayName && <span className="field-error">{__translateUiValue((fieldErrors.displayName))}</span>}
         </label>
         <label>
           Username
           <input name="username" value={form.username} onChange={updateField} autoComplete="username" />
-          {fieldErrors.username && <span className="field-error">{fieldErrors.username}</span>}
+          {fieldErrors.username && <span className="field-error">{__translateUiValue((fieldErrors.username))}</span>}
         </label>
         <label>
           Email
           <input name="email" type="email" value={form.email} onChange={updateField} autoComplete="email" />
-          {fieldErrors.email && <span className="field-error">{fieldErrors.email}</span>}
+          {fieldErrors.email && <span className="field-error">{__translateUiValue((fieldErrors.email))}</span>}
         </label>
-        <label>
-          Mật khẩu
-          <input name="password" type="password" value={form.password} onChange={updateField} autoComplete="new-password" />
-          {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
+        <label>{__translateUiText("\n          Mật khẩu\n          ")}<input name="password" type="password" value={form.password} onChange={updateField} autoComplete="new-password" />
+          {fieldErrors.password && <span className="field-error">{__translateUiValue((fieldErrors.password))}</span>}
         </label>
         <AuthFormMessage error={submitError} />
         <button className="primary-button" type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'}
+          {__translateUiValue((isSubmitting ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'))}
         </button>
-        <p className="form-footer">Đã có tài khoản? <Link to="/dang-nhap">Đăng nhập</Link></p>
+        <p className="form-footer">{__translateUiText("Đã có tài khoản? ")}<Link to="/dang-nhap">{__translateUiText("Đăng nhập")}</Link></p>
       </form>
     </section>
   );

@@ -1,3 +1,4 @@
+import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { recipeApi, taxonomyApi } from '../services/apiClient.js';
@@ -181,13 +182,12 @@ export function RecipesPage() {
     <section className="recipes-page">
       <div className="page-heading recipes-heading">
         <div>
-          <p className="eyebrow">Khám phá</p>
-          <h1>Công thức cho hôm nay</h1>
-          <p className="lead">Tìm những món dễ nấu, rõ ràng và phù hợp với căn bếp của bạn.</p>
+          <p className="eyebrow">{__translateUiText("Khám phá")}</p>
+          <h1>{__translateUiText("Công thức cho hôm nay")}</h1>
+          <p className="lead">{__translateUiText("Tìm những món dễ nấu, rõ ràng và phù hợp với căn bếp của bạn.")}</p>
         </div>
         <Link className="primary-button button-link" to="/cong-thuc-moi">
-          <Icon name="plus" size={17} />Viết công thức
-        </Link>
+          <Icon name="plus" size={17} />{__translateUiText("Viết công thức\n        ")}</Link>
       </div>
 
       <form className="search-bar search-filters" onSubmit={updateFilters} role="search">
@@ -201,8 +201,8 @@ export function RecipesPage() {
             onFocus={() => { if (suggestions.items.length) setSuggestions((current) => ({ ...current, open: true })); }}
             onBlur={() => setSuggestions((current) => ({ ...current, open: false }))}
             onKeyDown={onSearchKeyDown}
-            placeholder="Tìm món ăn, nguyên liệu hoặc danh mục"
-            aria-label="Tìm công thức"
+            placeholder={__translateUiText("Tìm món ăn, nguyên liệu hoặc danh mục")}
+            aria-label={__translateUiText("Tìm công thức")}
             autoComplete="off"
             role="combobox"
             aria-expanded={showSuggestions}
@@ -212,7 +212,7 @@ export function RecipesPage() {
           />
           {suggestions.status === 'loading' && <span className="search-spinner" aria-hidden="true" />}
           {showSuggestions && (
-            <div className="suggestions" id="recipe-suggestions" role="listbox" aria-label="Gợi ý tìm kiếm">
+            <div className="suggestions" id="recipe-suggestions" role="listbox" aria-label={__translateUiText("Gợi ý tìm kiếm")}>
               {suggestions.items.map((suggestion, index) => (
                 <button
                   key={`${suggestion.type}-${suggestion.slug}`}
@@ -227,8 +227,8 @@ export function RecipesPage() {
                 >
                   <span className="suggestion-icon" aria-hidden="true"><Icon name={SUGGESTION_ICONS[suggestion.type] || 'search'} size={17} /></span>
                   <span className="suggestion-text">
-                    <strong>{suggestion.label}</strong>
-                    <small>{SUGGESTION_LABELS[suggestion.type] || 'Gợi ý'}</small>
+                    <strong>{__translateUiValue((suggestion.label))}</strong>
+                    <small>{__translateUiValue((SUGGESTION_LABELS[suggestion.type] || 'Gợi ý'))}</small>
                   </span>
                   <Icon name="arrow-right" size={15} className="suggestion-arrow" />
                 </button>
@@ -239,73 +239,72 @@ export function RecipesPage() {
 
         <div className="filter-grid">
           <label>
-            <span>Nguyên liệu</span>
-            <input name="ingredient" defaultValue={ingredient} placeholder="Ví dụ: thịt bò" />
+            <span>{__translateUiText("Nguyên liệu")}</span>
+            <input name="ingredient" defaultValue={ingredient} placeholder={__translateUiText("Ví dụ: thịt bò")} />
           </label>
           <label>
-            <span>Chế độ ăn</span>
+            <span>{__translateUiText("Chế độ ăn")}</span>
             <select name="diet" defaultValue={diet}>
-              <option value="">Mọi chế độ ăn</option>
-              {DIET_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              <option value="">{__translateUiText("Mọi chế độ ăn")}</option>
+              {DIET_OPTIONS.map((option) => <option key={option.value} value={option.value}>{__translateUiValue((option.label))}</option>)}
             </select>
           </label>
           <label>
-            <span>Danh mục</span>
+            <span>{__translateUiText("Danh mục")}</span>
             <select name="categoryId" defaultValue={categoryId}>
-              <option value="">Mọi danh mục</option>
-              {taxonomy.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              <option value="">{__translateUiText("Mọi danh mục")}</option>
+              {taxonomy.categories.map((category) => <option key={category.id} value={category.id}>{__translateUiValue((category.name))}</option>)}
             </select>
           </label>
           <label>
-            <span>Thẻ</span>
+            <span>{__translateUiText("Thẻ")}</span>
             <select name="tag" defaultValue={tags[0] || ''}>
-              <option value="">Mọi thẻ</option>
-              {taxonomy.tags.map((tag) => <option key={tag.id} value={tag.slug}>{tag.name}</option>)}
+              <option value="">{__translateUiText("Mọi thẻ")}</option>
+              {taxonomy.tags.map((tag) => <option key={tag.id} value={tag.slug}>{__translateUiValue((tag.name))}</option>)}
             </select>
           </label>
           <label>
-            <span>Thời gian nấu</span>
+            <span>{__translateUiText("Thời gian nấu")}</span>
             <select name="maxCookTime" defaultValue={maxCookTime}>
-              <option value="">Mọi thời gian</option>
-              <option value="30">Tối đa 30 phút</option>
-              <option value="60">Tối đa 60 phút</option>
-              <option value="120">Tối đa 120 phút</option>
+              <option value="">{__translateUiText("Mọi thời gian")}</option>
+              <option value="30">{__translateUiText("Tối đa 30 phút")}</option>
+              <option value="60">{__translateUiText("Tối đa 60 phút")}</option>
+              <option value="120">{__translateUiText("Tối đa 120 phút")}</option>
             </select>
           </label>
         </div>
 
         <div className="filter-actions">
-          <label className="filter-check"><input name="hasCooksnap" type="checkbox" defaultChecked={hasCooksnap} /> Có ảnh đã nấu</label>
+          <label className="filter-check"><input name="hasCooksnap" type="checkbox" defaultChecked={hasCooksnap} />{__translateUiText(" Có ảnh đã nấu")}</label>
           <div className="filter-buttons">
-            {hasFilters && <Link className="text-button" to="/cong-thuc">Xóa bộ lọc</Link>}
-            <button className="primary-button" type="submit"><Icon name="filter" size={16} />Lọc công thức</button>
+            {hasFilters && <Link className="text-button" to="/cong-thuc">{__translateUiText("Xóa bộ lọc")}</Link>}
+            <button className="primary-button" type="submit"><Icon name="filter" size={16} />{__translateUiText("Lọc công thức")}</button>
           </div>
         </div>
       </form>
 
       {hasFilters && (
-        <div className="active-filters" aria-label="Bộ lọc đang áp dụng">
-          <span>Đang lọc:</span>
+        <div className="active-filters" aria-label={__translateUiText("Bộ lọc đang áp dụng")}>
+          <span>{__translateUiText("Đang lọc:")}</span>
           {activeFilters.map((filter) => (
             <button key={filter.key} className="active-filter" type="button" onClick={() => removeFilter(filter.key)}>
-              {filter.label}<Icon name="close" size={14} />
-              <span className="sr-only">Bỏ lọc</span>
+              {__translateUiValue((filter.label))}<Icon name="close" size={14} />
+              <span className="sr-only">{__translateUiText("Bỏ lọc")}</span>
             </button>
           ))}
-          <Link className="text-button" to="/cong-thuc">Xóa tất cả</Link>
+          <Link className="text-button" to="/cong-thuc">{__translateUiText("Xóa tất cả")}</Link>
         </div>
       )}
 
       {state.status === 'success' && state.items.length > 0 && (
         <div className="results-heading">
           <p>
-            <strong>{state.meta?.total ?? state.items.length}</strong> công thức
-            {query && <> cho “{query}”</>}
+            <strong>{__translateUiValue((state.meta?.total ?? state.items.length))}</strong>{__translateUiText(" công thức\n            ")}{query && <>{__translateUiText(" cho “")}{__translateUiValue((query))}{__translateUiText("”")}</>}
           </p>
           <label className="sort-inline">
-            <span>Sắp xếp</span>
-            <select value={sort} onChange={(event) => changeSort(event.target.value)} aria-label="Sắp xếp kết quả">
-              {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            <span>{__translateUiText("Sắp xếp")}</span>
+            <select value={sort} onChange={(event) => changeSort(event.target.value)} aria-label={__translateUiText("Sắp xếp kết quả")}>
+              {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{__translateUiValue((option.label))}</option>)}
             </select>
           </label>
         </div>
@@ -314,9 +313,9 @@ export function RecipesPage() {
       {state.status === 'loading' && <SkeletonGrid count={9} />}
       {state.status === 'error' && <ErrorState error={state.error} onRetry={load} />}
       {state.status === 'success' && state.items.length === 0 && (
-        <EmptyState title="Không tìm thấy công thức phù hợp" icon="search">
-          <p>Thử từ khóa ngắn hơn, bỏ bớt bộ lọc hoặc khám phá danh mục khác.</p>
-          <Link className="secondary-button button-link" to="/cong-thuc">Xóa bộ lọc</Link>
+        <EmptyState title={__translateUiText("Không tìm thấy công thức phù hợp")} icon="search">
+          <p>{__translateUiText("Thử từ khóa ngắn hơn, bỏ bớt bộ lọc hoặc khám phá danh mục khác.")}</p>
+          <Link className="secondary-button button-link" to="/cong-thuc">{__translateUiText("Xóa bộ lọc")}</Link>
         </EmptyState>
       )}
       {state.status === 'success' && state.items.length > 0 && (
@@ -324,11 +323,10 @@ export function RecipesPage() {
           <div className="recipe-grid">
             {state.items.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />)}
           </div>
-          <div className="pagination" aria-label="Phân trang">
+          <div className="pagination" aria-label={__translateUiText("Phân trang")}>
             <button className="secondary-button" type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)}>
-              <Icon name="chevron-right" size={16} className="flip-x" />Trang trước
-            </button>
-            <span>Trang {state.meta?.page || page} / {state.meta?.totalPages || 1}</span>
+              <Icon name="chevron-right" size={16} className="flip-x" />{__translateUiText("Trang trước\n            ")}</button>
+            <span>Trang {__translateUiValue((state.meta?.page || page))} / {__translateUiValue((state.meta?.totalPages || 1))}</span>
             <button className="secondary-button" type="button" disabled={page >= (state.meta?.totalPages || 1)} onClick={() => goToPage(page + 1)}>
               Trang sau<Icon name="chevron-right" size={16} />
             </button>

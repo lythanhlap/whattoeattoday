@@ -148,6 +148,21 @@ button, [type="button"], [type="submit"] { -webkit-tap-highlight-color: transpar
   padding: 2.25rem 0 5rem;
 }
 
+.app-root { display: contents; }
+.locale-select-label { display: inline-flex; align-items: center; }
+.locale-select {
+  min-height: 38px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--green-deep);
+  background: rgba(255, 253, 249, 0.8);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.locale-select:focus-visible { outline: 3px solid rgba(35, 84, 63, 0.25); outline-offset: 2px; }
+
 /* --------------------------------------------------------------- header -- */
 
 .site-header {
