@@ -353,6 +353,7 @@ function ReviewQueue({ accessToken }) {
                     <p className="review-item-stats">{recipe.ingredients?.length || 0} nguyên liệu · {recipe.steps?.length || 0} bước · {recipe.cooksnapCount || 0} ảnh đã nấu</p>
                     {recipe.reviewNote && <p className="review-note">Ghi chú trước đó: {recipe.reviewNote}</p>}
                   </div>
+                  <Link className="secondary-button" to={`/cong-thuc/${recipe.slug}/chinh-sua`}>Sửa nội dung</Link>
                   {recipe.status === 'PUBLISHED' && (
                     <button className="secondary-button" type="button" disabled={workingId === recipe.id} onClick={() => toggleFeatured(recipe)}>
                       {recipe.featuredAt ? 'Bỏ nổi bật' : 'Gắn nổi bật'}
