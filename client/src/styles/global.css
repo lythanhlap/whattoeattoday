@@ -1556,7 +1556,7 @@ fieldset legend {
 .detail-author { display: flex; align-items: center; gap: 0.7rem; }
 .detail-author-name { display: block; color: var(--ink); font-size: 0.92rem; font-weight: 650; text-decoration: none; }
 .detail-author-name:hover { color: var(--green); text-decoration: underline; }
-.detail-author span { display: block; color: var(--muted); font-size: 0.8rem; }
+.detail-author > div > span { display: block; color: var(--muted); font-size: 0.8rem; }
 
 .detail-actions {
   display: flex;
