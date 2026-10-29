@@ -17,7 +17,7 @@ function parseDate(value) {
 
 function isSafeLink(value) {
   if (typeof value !== 'string' || value.length > 500) return false;
-  if (value.startsWith('/')) return true;
+  if (value.startsWith('/')) return !value.startsWith('//') && !value.includes('\\');
   try {
     const url = new URL(value);
     return url.protocol === 'http:' || url.protocol === 'https:';

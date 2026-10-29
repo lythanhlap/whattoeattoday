@@ -108,6 +108,15 @@ test('banner input is validated', async () => {
     .send({ title: 'Banner hợp lệ', imageId: asset.id, linkUrl: 'javascript:alert(1)' });
   assert.equal(badLink.status, 422);
 
+  for (const linkUrl of ['//example.com', '/\\example.com']) {
+    const unsafeLink = await request(app)
+      .post('/api/v1/editorial/banners')
+      .set('Authorization', `Bearer ${editor.token}`)
+      .send({ title: 'Banner hợp lệ', imageId: asset.id, linkUrl });
+    assert.equal(unsafeLink.status, 422);
+    assert.equal(unsafeLink.body.error.code, 'VALIDATION_ERROR');
+  }
+
   const badWindow = await request(app)
     .post('/api/v1/editorial/banners')
     .set('Authorization', `Bearer ${editor.token}`)
@@ -151,6 +160,22 @@ test('editors update, deactivate and soft delete banners', async () => {
   const editor = await asRole(await createUser('manage'), 'EDITOR');
   const asset = await createMediaAsset(editor.id, 'manage');
   const banner = await createBanner(editor, asset, { title: `Quản lý ${suffix}` });
+
+  const withEnd = await request(app)
+    .patch(`/api/v1/editorial/banners/${banner.id}`)
+    .set('Authorization', `Bearer ${editor.token}`)
+    .send({ endsAt: '2026-12-01T10:00:00.000Z' });
+  assert.equal(withEnd.status, 200);
+
+  const invalidStart = await request(app)
+    .patch(`/api/v1/editorial/banners/${banner.id}`)
+    .set('Authorization', `Bearer ${editor.token}`)
+    .send({ startsAt: '2027-01-01T10:00:00.000Z' });
+  assert.equal(invalidStart.status, 422);
+  assert.equal(invalidStart.body.error.code, 'VALIDATION_ERROR');
+
+  const unchanged = await prisma.banner.findUnique({ where: { id: banner.id }, select: { startsAt: true } });
+  assert.equal(unchanged.startsAt, null);
 
   const updated = await request(app)
     .patch(`/api/v1/editorial/banners/${banner.id}`)

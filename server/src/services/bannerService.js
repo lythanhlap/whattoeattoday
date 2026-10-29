@@ -108,8 +108,18 @@ export async function createBanner(actorId, input) {
 }
 
 export async function updateBanner(actorId, bannerId, input) {
-  const existing = await prisma.banner.findFirst({ where: { id: bannerId, deletedAt: null }, select: { id: true } });
+  const existing = await prisma.banner.findFirst({ where: { id: bannerId, deletedAt: null }, select: { id: true, startsAt: true, endsAt: true } });
   if (!existing) throw notFound();
+
+  const startsAt = input.startsAt !== undefined ? input.startsAt : existing.startsAt;
+  const endsAt = input.endsAt !== undefined ? input.endsAt : existing.endsAt;
+  if (startsAt && endsAt && startsAt >= endsAt) {
+    const error = new Error('Validation failed');
+    error.statusCode = 422;
+    error.code = 'VALIDATION_ERROR';
+    error.details = { endsAt: 'Thời gian kết thúc phải sau thời gian bắt đầu.' };
+    throw error;
+  }
 
   const image = input.imageId ? await assertOwnedImage(input.imageId, actorId) : null;
 
