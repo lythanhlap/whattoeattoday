@@ -26,7 +26,7 @@ after(async () => {
     await prisma.bookmark.deleteMany({ where: { userId: id } });
     await prisma.collection.deleteMany({ where: { ownerId: id } });
     await prisma.follow.deleteMany({ where: { OR: [{ followerId: id }, { followingId: id }] } });
-    await prisma.report.deleteMany({ where: { OR: [{ reporterId: id }, { recipe: { authorId: id } }, { resolvedBy: id }] } });
+    await prisma.report.deleteMany({ where: { OR: [{ reporterId: id }, { recipe: { authorId: id } }, { comment: { authorId: id } }, { cooksnap: { authorId: id } }, { resolvedBy: id }] } });
     await prisma.comment.deleteMany({ where: { OR: [{ authorId: id }, { recipe: { authorId: id } }] } });
     await prisma.auditLog.deleteMany({ where: { actorId: id } });
     await prisma.recipe.deleteMany({ where: { authorId: id } });
@@ -257,10 +257,55 @@ test('moderator can resolve recipe report and admin can inspect audit log', asyn
   const roleChange = await request(app).patch(`/api/v1/admin/users/${reporter.id}`).set('Authorization', `Bearer ${admin.token}`).send({ role: 'EDITOR' });
   assert.equal(roleChange.status, 200);
   assert.equal(roleChange.body.data.user.role, 'EDITOR');
+  await prisma.recipe.update({ where: { id: created.body.data.recipe.id }, data: { hiddenAt: null, hiddenReason: null } });
   const selfReport = await request(app).post(`/api/v1/recipes/${created.body.data.recipe.id}/report`).set('Authorization', `Bearer ${moderator.token}`).send({ reason: 'OTHER' });
   assert.equal(selfReport.status, 201);
   const selfResolve = await request(app).post(`/api/v1/moderation/reports/${selfReport.body.data.report.id}/resolve`).set('Authorization', `Bearer ${moderator.token}`).send({ action: 'DISMISS' });
   assert.equal(selfResolve.status, 403);
+});
+
+test('reports only accept content visible to the public', async () => {
+  const author = await createUser('visauthor');
+  const reporter = await createUser('vismember');
+  const created = await request(app).post('/api/v1/recipes').set('Authorization', `Bearer ${author.token}`).send({
+    title: 'Report visibility fixture',
+    ingredients: [{ displayName: 'Rau' }],
+    steps: [{ instruction: 'Nấu chín.' }],
+  });
+  const recipeId = created.body.data.recipe.id;
+  const recipeReport = () => request(app).post(`/api/v1/recipes/${recipeId}/report`)
+    .set('Authorization', `Bearer ${reporter.token}`).send({ reason: 'SPAM' });
+
+  const draft = await recipeReport();
+  assert.equal(draft.status, 404);
+  assert.equal(draft.body.error.code, 'RECIPE_NOT_FOUND');
+
+  await prisma.recipe.update({ where: { id: recipeId }, data: { status: 'PUBLISHED', visibility: 'PRIVATE' } });
+  assert.equal((await recipeReport()).status, 404);
+  await prisma.recipe.update({ where: { id: recipeId }, data: { visibility: 'PUBLIC', hiddenAt: new Date() } });
+  assert.equal((await recipeReport()).status, 404);
+  await prisma.recipe.update({ where: { id: recipeId }, data: { hiddenAt: null } });
+
+  const comment = await prisma.comment.create({ data: { recipeId, authorId: author.id, content: 'Public comment fixture' } });
+  const cooksnap = await prisma.cooksnap.create({ data: { recipeId, authorId: author.id, imageUrl: 'https://storage.example/report-fixture.jpg' } });
+  const targetReport = (type, id) => request(app).post(`/api/v1/moderation/${type}/${id}/report`)
+    .set('Authorization', `Bearer ${reporter.token}`).send({ reason: 'SPAM' });
+
+  assert.equal((await recipeReport()).status, 201);
+  assert.equal((await targetReport('COMMENT', comment.id)).status, 201);
+  assert.equal((await targetReport('COOKSNAP', cooksnap.id)).status, 201);
+
+  await prisma.comment.update({ where: { id: comment.id }, data: { status: 'HIDDEN' } });
+  await prisma.cooksnap.update({ where: { id: cooksnap.id }, data: { deletedAt: new Date() } });
+  assert.equal((await targetReport('COMMENT', comment.id)).status, 404);
+  assert.equal((await targetReport('COOKSNAP', cooksnap.id)).status, 404);
+
+  await prisma.comment.update({ where: { id: comment.id }, data: { status: 'ACTIVE' } });
+  await prisma.cooksnap.update({ where: { id: cooksnap.id }, data: { deletedAt: null } });
+  await prisma.user.update({ where: { id: author.id }, data: { status: 'SUSPENDED' } });
+  assert.equal((await recipeReport()).status, 404);
+  assert.equal((await targetReport('COMMENT', comment.id)).status, 404);
+  assert.equal((await targetReport('COOKSNAP', cooksnap.id)).status, 404);
 });
 
 test('member can create and delete a cooksnap for a public recipe', async () => {
@@ -299,8 +344,12 @@ test('cooksnaps from inactive authors stay hidden even for authenticated viewers
   await prisma.recipe.update({ where: { id: created.body.data.recipe.id }, data: { status: 'PUBLISHED', visibility: 'PUBLIC', publishedAt: new Date() } });
   const snap = await request(app).post(`/api/v1/recipes/${created.body.data.recipe.id}/cooksnaps`).set('Authorization', `Bearer ${member.token}`).send({ imageUrl: 'https://storage.example/inactive-cooksnap.jpg', caption: 'Ảnh của tài khoản bị khóa.' });
   assert.equal(snap.status, 201);
+  const visibleWithSnap = await request(app).get('/api/v1/recipes').query({ hasCooksnap: 'true' });
+  assert.equal(visibleWithSnap.body.data.some((recipe) => recipe.id === created.body.data.recipe.id), true);
 
   await prisma.user.update({ where: { id: member.id }, data: { status: 'SUSPENDED' } });
+  const hiddenFromSnapFilter = await request(app).get('/api/v1/recipes').query({ hasCooksnap: 'true' });
+  assert.equal(hiddenFromSnapFilter.body.data.some((recipe) => recipe.id === created.body.data.recipe.id), false);
 
   const guestList = await request(app).get(`/api/v1/recipes/${created.body.data.recipe.id}/cooksnaps`);
   assert.equal(guestList.status, 200);

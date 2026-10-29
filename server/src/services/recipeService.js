@@ -70,8 +70,9 @@ function searchFilters({ categoryId, tags = [], diet, maxCookTime, hasCooksnap, 
     AND (${maxCookTime ?? null}::int IS NULL OR coalesce(r."cookTimeMinutes", 2147483647) <= ${maxCookTime ?? null}::int)
     AND (${featured} = false OR r."featuredAt" IS NOT NULL)
     AND (${hasCooksnap} = false OR EXISTS (
-      SELECT 1 FROM cooksnaps cs
+      SELECT 1 FROM cooksnaps cs JOIN users snap_author ON snap_author.id = cs."authorId"
       WHERE cs."recipeId" = r.id AND cs.status = 'ACTIVE' AND cs."deletedAt" IS NULL
+        AND snap_author.status = 'ACTIVE' AND snap_author."deletedAt" IS NULL
     ))
   `;
 }
@@ -373,7 +374,7 @@ export async function listRecipes({ page = 1, limit = 20, q, ingredient, categor
   }
   if (tags?.length) where.tags = { some: { tag: { slug: { in: tags } } } };
   if (maxCookTime !== undefined) where.cookTimeMinutes = { lte: maxCookTime };
-  if (hasCooksnap) where.cooksnaps = { some: { status: 'ACTIVE', deletedAt: null } };
+  if (hasCooksnap) where.cooksnaps = { some: { status: 'ACTIVE', deletedAt: null, author: { status: 'ACTIVE', deletedAt: null } } };
 
   const orderBy = sort === 'popular'
     ? [{ saveCount: 'desc' }, { cookSnapCount: 'desc' }, { viewCount: 'desc' }, { createdAt: 'desc' }]

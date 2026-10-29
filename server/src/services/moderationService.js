@@ -10,7 +10,10 @@ const reportTargetSelect = {
 };
 
 export async function createRecipeReport(reporterId, recipeId, input) {
-  const recipe = await prisma.recipe.findFirst({ where: { id: recipeId, deletedAt: null }, select: { id: true } });
+  const recipe = await prisma.recipe.findFirst({
+    where: { id: recipeId, status: 'PUBLISHED', visibility: 'PUBLIC', deletedAt: null, hiddenAt: null, author: { status: 'ACTIVE', deletedAt: null } },
+    select: { id: true },
+  });
   if (!recipe) { const error = new Error('Recipe not found'); error.statusCode = 404; error.code = 'RECIPE_NOT_FOUND'; throw error; }
   return prisma.report.create({ data: { reporterId, recipeId, reason: input.reason, description: input.description?.trim() || null }, select: { id: true, reason: true, status: true, createdAt: true } });
 }
