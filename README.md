@@ -1,354 +1,224 @@
-# Bếp Nhà — Nền tảng cộng đồng công thức nấu ăn
+# Bếp Nhà — Community Recipe Platform
 
-Nền tảng web để cộng đồng tìm kiếm, lưu, chia sẻ và thực hành các công thức nấu ăn tại nhà. Sản phẩm lấy cảm hứng từ mô hình Cookpad nhưng sử dụng thương hiệu, nội dung, hình ảnh và thiết kế riêng.
+Bếp Nhà is a responsive community website for discovering, saving, sharing, and cooking recipes at home. It brings together Vietnamese and international dishes, everyday meals, vegetarian and vegan options, and healthy recipes with real food photography. Its community loop is simple: discover a recipe, cook it, share a Cooksnap, and help others find their next meal.
 
-Trọng tâm nội dung: món Việt và món quốc tế, món ăn hằng ngày, món chay / thuần chay, eat clean, công thức đơn giản có hình ảnh thực tế, và vòng lặp tương tác **công thức → người nấu → cooksnap → khám phá**.
+## Features
 
----
+### Accounts and profiles
 
-## Mục lục
+- Register and sign in with an email address or username.
+- Short-lived access tokens and revocable, rotating refresh-token sessions; sign out from one or all devices.
+- Public profiles with biography, recipes, Cooksnaps, public collections, and follower/following lists.
+- Account settings for profile details and password changes.
 
-- [Tính năng](#tính-năng)
-- [Công nghệ](#công-nghệ)
-- [Kiến trúc](#kiến-trúc)
-- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
-- [Yêu cầu môi trường](#yêu-cầu-môi-trường)
-- [Cài đặt & chạy local](#cài-đặt--chạy-local)
-- [Biến môi trường](#biến-môi-trường)
-- [Dữ liệu seed](#dữ-liệu-seed)
-- [Ảnh & Cloudinary](#ảnh--cloudinary)
-- [Kiểm thử & chất lượng](#kiểm-thử--chất-lượng)
-- [Tổng quan API](#tổng-quan-api)
-- [Quy ước phát triển](#quy-ước-phát-triển)
+### Recipes
 
----
+- Create, edit, save drafts, and submit recipes for editorial review.
+- Recipes include a cover photo, optional gallery, ingredients, cooking steps, timing, servings, difficulty, categories, and tags.
+- Public, private, and unlisted visibility, with ownership and role checks enforced by the API.
+- Editorial review actions include approval, rejection, and revision requests with notes and audit history.
+- Recipe pages support serving-size scaling, printing, sharing, reporting, and valid view counts.
 
-## Tính năng
+### Search and discovery
 
-### Người dùng & xác thực
-- Đăng ký, đăng nhập bằng email hoặc username, refresh token rotation, đăng xuất.
-- Đăng xuất toàn bộ thiết bị (thu hồi mọi phiên đăng nhập).
-- Hồ sơ public (avatar, bio, follower/following, công thức, cooksnap, bộ sưu tập công khai).
-- Trang tài khoản: sửa hồ sơ, đổi mật khẩu (thu hồi các phiên khác), công thức của tôi, kho đã lưu, thông báo.
+- Search recipe titles, descriptions, ingredients, categories, and tags in Vietnamese with or without diacritics.
+- Search suggestions, pagination, and sorting by newest, popularity, or Cooksnap activity.
+- Filters for category, tags, cooking time, ingredients, dietary preferences, and recipes with Cooksnaps.
+- Homepage sections for featured, recent, vegetarian, eat-clean, popular, and most-saved recipes, trending searches, and editorial banners.
 
-### Công thức
-- Tạo, sửa, lưu nháp, gửi duyệt và xuất bản theo quyền; visibility `PUBLIC` / `PRIVATE` / `UNLISTED`.
-- Nguyên liệu, bước nấu, danh mục, tag, ảnh cover và gallery.
-- Quy trình biên tập: thành viên gửi duyệt → editor/admin duyệt, từ chối hoặc yêu cầu chỉnh sửa; tác giả nhận thông báo kèm ghi chú; mọi thao tác ghi audit log.
-- Editor/admin sửa trực tiếp nội dung công thức và giữ nguyên trạng thái `PUBLISHED`; gắn/bỏ nổi bật cho công thức.
-- Trang danh sách và chi tiết responsive với đầy đủ loading / empty / error / not-found state.
-- Đổi số khẩu phần trên UI (tự scale định lượng số, giữ nguyên "vừa đủ", "tùy khẩu vị").
-- In công thức, chia sẻ đường dẫn, đếm lượt xem hợp lệ (một viewer/ngày/công thức).
+### Community
 
-### Tìm kiếm & khám phá
-- Tìm kiếm tiếng Việt có dấu / không dấu bằng full-text + `pg_trgm` + `unaccent`.
-- Gợi ý tìm kiếm (autocomplete) cho công thức, tag và danh mục.
-- Lọc theo danh mục, tag, thời gian nấu, nguyên liệu, chế độ ăn (chay, thuần chay, eat clean, không gluten, không sữa) và có cooksnap.
-- Sắp xếp mới nhất / phổ biến / nhiều cooksnap, phân trang, giới hạn `limit`.
-- Trang chủ: nội dung biên tập nổi bật, mới nhất, món chay, eat clean, nhiều cooksnap, được lưu nhiều, từ khóa thịnh hành và banner.
+- Bookmark recipes and organize them into public or private collections.
+- Share a Cooksnap photo and optional note for a recipe you cooked.
+- Comment and reply to a recipe discussion.
+- Follow cooks and browse a feed of recipes and Cooksnaps, with discovery content when you have not followed anyone yet.
+- Join active editor- or admin-created cooking challenges.
+- Receive in-app notifications for community activity and editorial updates.
 
-### Cộng đồng
-- Bookmark / bỏ bookmark, bộ sưu tập cá nhân public/private.
-- Cooksnap với upload ảnh qua Cloudinary signed upload.
-- Bình luận có trả lời (nested một cấp), soft delete và rate limit chống spam.
-- Follow / unfollow và feed trộn công thức + cooksnap.
-- Thử thách: editor/admin tạo, người dùng gửi công thức public trong thời gian `ACTIVE`, chống trùng, chặn khi hết hạn.
-- Trung tâm thông báo trong ứng dụng cho comment, cooksnap, follow và cập nhật biên tập.
+### Moderation and administration
 
-### Kiểm duyệt & quản trị
-- Báo cáo công thức / bình luận / cooksnap; hàng đợi moderation, dismiss / hide / restore, audit log.
-- Hàng đợi duyệt công thức và quản lý danh mục/tag tại `/bien-tap`.
-- Quản lý banner trang chủ tại `/bien-tap` (ảnh, tiêu đề, mô tả, liên kết, thứ tự, lịch hiển thị, bật/tắt).
-- Admin quản lý người dùng, role/status, cảnh báo và khóa tạm thời tài khoản (tự kích hoạt lại khi hết hạn).
-- Bảng quản lý nội dung với lọc, tìm kiếm, ẩn/khôi phục/xóa mềm và thao tác hàng loạt.
-- Soft delete cho User, Recipe, Cooksnap và Comment.
+- Report recipes, comments, and Cooksnaps for moderator review.
+- Moderation queue with dismiss, hide, and restore actions recorded in the audit log.
+- Editors manage recipe review, categories, tags, featured content, and scheduled homepage banners.
+- Administrators manage accounts, roles, account status, warnings, temporary suspensions, and content records.
 
-### SEO & giao diện
-- URL dùng slug, title/description/Open Graph, canonical, Recipe structured data (`application/ld+json`).
-- `sitemap.xml` (tự chuyển sang dạng index `sitemap-:page.xml` khi > 40.000 URL) và `robots.txt`.
-- Thiết kế responsive cho mobile, tablet và desktop; ảnh có `alt` và lazy loading.
+### SEO and responsive design
 
----
+- Slug-based recipe URLs, page metadata, canonical URLs, Open Graph metadata, and Recipe structured data.
+- `sitemap.xml`, paginated sitemap files for large catalogs, and `robots.txt`.
+- Responsive layouts for phones, tablets, and desktop; recipe images include alt text and lazy loading.
 
-## Công nghệ
+## Technology
 
-| Lớp | Công nghệ |
-|-----|-----------|
-| Frontend | React + JavaScript + Vite, React Router |
-| Backend | Node.js + Express.js (ES Modules) |
-| Database | PostgreSQL 16 + Prisma ORM |
-| Search | PostgreSQL Full-Text Search + `pg_trgm` + `unaccent` |
-| Media | Cloudinary signed upload, metadata trong `media_assets` |
-| Cache / rate limit | Redis (fallback in-memory khi Redis không khả dụng) |
-| Auth | Access token (JWT ngắn hạn) + refresh token (có thể thu hồi) qua cookie |
-| Background | Worker dọn ảnh mồ côi (`media-cleanup-worker`) |
+| Layer | Technology |
+| --- | --- |
+| Web client | React, JavaScript, Vite, React Router |
+| API | Node.js, Express.js (ES modules) |
+| Database | PostgreSQL 16, Prisma ORM |
+| Search | PostgreSQL full-text search, `pg_trgm`, `unaccent` |
+| Image storage | Cloudinary signed uploads; metadata stored in PostgreSQL |
+| Cache and rate limiting | Redis, with an in-memory fallback |
+| Background work | Media cleanup worker |
+| Repository | npm workspaces (`client` and `server`) |
 
----
+The application is a modular monolith. The client calls a REST API under `/api/v1`; server code follows a route → controller → service → validator/repository structure. API responses use `{ data, meta, error }` with stable error codes. Image binaries are stored in object storage, not PostgreSQL.
 
-## Kiến trúc
-
-- Kiến trúc **modular monolith**.
-- Frontend gọi REST API qua service (`client/src/services/apiClient.js`) và custom hook.
-- Backend tách lớp rõ ràng: **route → controller → service → validator / repository → Prisma**.
-- Tất cả API dùng prefix `/api/v1` và response thống nhất `{ data, meta, error }`; lỗi có `error.code` ổn định.
-- Ảnh lưu trong object storage (Cloudinary), **không** lưu binary trong PostgreSQL.
-
----
-
-## Cấu trúc thư mục
+## Repository layout
 
 ```text
-.
-├── client/                      # React + Vite
-│   └── src/
-│       ├── app/ components/ layouts/ pages/
-│       ├── features/            # auth, recipes, search, bookmarks, collections, ...
-│       ├── services/            # gọi API
-│       ├── hooks/ lib/ routes/ utils/ styles/
-│       └── main entry
-├── server/                      # Node.js + Express
-│   ├── src/
-│   │   ├── config/ routes/ controllers/ services/ validators/ middlewares/ workers/
-│   │   ├── app.js  server.js
-│   └── prisma/
-│       ├── schema.prisma
-│       ├── migrations/
-│       ├── seed.js
-│       ├── fetch-dish-images.mjs
-│       └── data/
-│           ├── dishes/          # 130 món chia theo nhóm
-│           └── dish-images.json # manifest ảnh Cloudinary của seed
-│   └── test/
-├── docker-compose.yml           # postgres, redis, media-cleanup-worker
-├── Dockerfile.worker
-└── package.json                 # npm workspaces (client + server)
+client/                 React and Vite application
+  src/                  Components, pages, features, API services, hooks, styles
+server/                 Express API
+  src/                  Routes, controllers, services, validators, middleware, workers
+  prisma/               Prisma schema, migrations, seed scripts, dish data
+  test/                 API and service tests
+docker-compose.yml      PostgreSQL, Redis, and media cleanup worker
+Dockerfile.worker       Media cleanup worker image
+package.json            npm workspaces and root scripts
 ```
 
----
+## Requirements
 
-## Yêu cầu môi trường
+- Node.js 20 or later and npm 10 or later.
+- Docker Desktop (or another Docker-compatible runtime) for local PostgreSQL and Redis.
+- A Cloudinary account for live image uploads. Most local development can use the example configuration without uploading images.
 
-- Node.js **20+** và npm **10+**.
-- Docker Desktop nếu muốn chạy PostgreSQL/Redis local.
-- Tài khoản Cloudinary (chỉ cần khi test upload ảnh thật).
+## Run locally
 
----
+1. Install dependencies:
 
-## Cài đặt & chạy local
+   ```bash
+   npm install
+   ```
 
-### 1. Cài phụ thuộc
+2. Create local environment files:
+
+   ```bash
+   # Windows
+   copy server\.env.example server\.env
+   copy client\.env.example client\.env
+
+   # macOS/Linux
+   cp server/.env.example server/.env
+   cp client/.env.example client/.env
+   ```
+
+   Set the database and JWT values in `server/.env`. Add Cloudinary credentials when testing real uploads. Never commit `.env` files or real secrets.
+
+3. Start PostgreSQL and Redis:
+
+   ```bash
+   docker compose up -d postgres redis
+   ```
+
+4. Generate the Prisma client, validate the schema, apply migrations, and seed local data:
+
+   ```bash
+   npm run prisma:generate
+   npm run prisma:validate
+   npm run prisma:migrate
+   npm run prisma:seed
+   ```
+
+5. Start the API and web client in separate terminals:
+
+   ```bash
+   npm run dev:server   # API at http://localhost:3000/api/v1
+   npm run dev:client   # Web app at http://localhost:5173
+   ```
+
+Health endpoints: `GET /api/v1/health` and `GET /api/v1/health/redis`.
+
+The local seed includes an editor account (`seed@bepnha.local` / `seed-password-change-me`), sample categories and tags, recipes, and an active challenge. These credentials and records are for local development only; change the password and do not use seed data as production content.
+
+## Environment variables
+
+### Server (`server/.env`)
+
+| Variable | Purpose | Default or note |
+| --- | --- | --- |
+| `NODE_ENV` | Runtime mode | `development` |
+| `PORT` | API port | `3000` |
+| `CORS_ORIGIN` | Allowed client origin | `http://localhost:5173` |
+| `PUBLIC_SITE_URL` | Public canonical, sitemap, and robots origin | Falls back to `CORS_ORIGIN` |
+| `DATABASE_URL` | PostgreSQL connection string | Required |
+| `JWT_ACCESS_SECRET` | Access-token signing secret | Required |
+| `JWT_REFRESH_SECRET` | Refresh-token signing secret | Required |
+| `JWT_ACCESS_EXPIRES_IN` | Access-token lifetime | `15m` |
+| `JWT_REFRESH_EXPIRES_IN` | Refresh-token lifetime | `30d` |
+| `AUTH_COOKIE_NAME` | Refresh-token cookie name | `recipe_refresh_token` |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud | Required for real media uploads |
+| `CLOUDINARY_API_KEY` | Cloudinary API key | Required for real media uploads |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret | Required for real media uploads |
+| `CLOUDINARY_MAX_FILE_SIZE` | Upload limit in bytes | `5242880` |
+| `REDIS_URL` | Redis connection string | `redis://localhost:6379` |
+
+### Client (`client/.env`)
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | API base URL | `http://localhost:3000/api/v1` |
+
+## Images and seed data
+
+User-uploaded images are uploaded directly to Cloudinary using signed upload parameters. The API stores ownership and lifecycle metadata in `media_assets`. Upload purposes use separate folders, including recipes, Cooksnaps, avatars, challenges, and editorial banners. Seed dish images live under `recipe-community/seed/dishes`.
+
+The seed reads the checked-in `server/prisma/data/dish-images.json` manifest, so seeding does not need to download images. To fetch or refresh Wikimedia Commons images (requires Cloudinary credentials), run from `server`:
 
 ```bash
-npm install
+node --env-file=.env prisma/fetch-dish-images.mjs
+node --env-file=.env prisma/fetch-dish-images.mjs --refresh
+node --env-file=.env prisma/fetch-dish-images.mjs --only=pho-bo
 ```
 
-### 2. Tạo file môi trường
+The manifest records each image's source, author, and license. The media cleanup worker can run with `npm run worker:media-cleanup --workspace server` or through Docker Compose.
+
+## Quality checks
 
 ```bash
-# Windows
-copy server\.env.example server\.env
-copy client\.env.example client\.env
-
-# macOS/Linux
-cp server/.env.example server/.env
-cp client/.env.example client/.env
-```
-
-Không commit file `.env` hoặc secret thật.
-
-### 3. Khởi động hạ tầng
-
-```bash
-docker compose up -d postgres redis
-```
-
-### 4. Chuẩn bị database
-
-```bash
-npm run prisma:generate
+npm run lint
+npm test
+npm run build
 npm run prisma:validate
-npm run prisma:migrate
-npm run prisma:seed
+npm run test:redis       # optional; requires Redis
 ```
 
-### 5. Chạy ứng dụng
+Cloudinary integration tests require credentials and may skip when they are not configured. Redis-backed tests require a running Redis service.
 
-```bash
-npm run dev:server   # API: http://localhost:3000/api/v1
-npm run dev:client   # Web: http://localhost:5173
-```
+## API overview
 
-Kiểm tra sức khỏe dịch vụ:
-
-- `GET /api/v1/health`
-- `GET /api/v1/health/redis`
-
----
-
-## Biến môi trường
-
-### `server/.env`
-
-| Biến | Mô tả | Mặc định |
-|------|-------|----------|
-| `NODE_ENV` | Môi trường chạy | `development` |
-| `PORT` | Cổng API | `3000` |
-| `CORS_ORIGIN` | Origin được phép (frontend) | `http://localhost:5173` |
-| `PUBLIC_SITE_URL` | Domain công khai cho canonical/sitemap/robots | lấy theo `CORS_ORIGIN` |
-| `DATABASE_URL` | Chuỗi kết nối PostgreSQL | — |
-| `JWT_ACCESS_SECRET` | Secret cho access token | — |
-| `JWT_REFRESH_SECRET` | Secret cho refresh token | — |
-| `JWT_ACCESS_EXPIRES_IN` | Hạn access token | `15m` |
-| `JWT_REFRESH_EXPIRES_IN` | Hạn refresh token | `30d` |
-| `AUTH_COOKIE_NAME` | Tên cookie refresh | `recipe_refresh_token` |
-| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name | — |
-| `CLOUDINARY_API_KEY` | Cloudinary API key | — |
-| `CLOUDINARY_API_SECRET` | Cloudinary API secret | — |
-| `CLOUDINARY_MAX_FILE_SIZE` | Giới hạn dung lượng ảnh (byte) | `5242880` |
-| `REDIS_URL` | Chuỗi kết nối Redis | `redis://localhost:6379` |
-
-### `client/.env`
-
-| Biến | Mô tả | Mặc định |
-|------|-------|----------|
-| `VITE_API_BASE_URL` | Base URL của API | `http://localhost:3000/api/v1` |
-
----
-
-## Dữ liệu seed
-
-`npm run prisma:seed` (idempotent) tạo:
-
-- **7 danh mục**: món nước, món mặn, bánh & ăn vặt, món chay, bữa sáng, tráng miệng & đồ uống, món Âu.
-- **13 tag**: món chay, thuần chay, eat clean, dưới 30 phút, không sữa, không gluten, món Hà Nội, món Huế, món Nam Bộ, món miền Tây, món Âu, món Ý, món Pháp.
-- **130 món** (100 món Việt + 30 món Âu) kèm nguyên liệu, bước nấu và ảnh cover.
-- Tài khoản demo: `seed@bepnha.local` / `seed-password-change-me` (role `EDITOR`) và một thử thách đang diễn ra.
-
-> Dữ liệu seed chỉ dùng cho phát triển local. Không dùng dữ liệu giả làm dữ liệu thật sau khi API đã có.
-
----
-
-## Ảnh & Cloudinary
-
-Backend ký upload theo `purpose` để mỗi loại ảnh nằm trong folder riêng:
+All endpoints use the `/api/v1` prefix and the `{ data, meta, error }` response envelope.
 
 ```text
-recipe-community/
-  recipes/<userId>/       # ảnh cover và gallery công thức
-  cooksnaps/<userId>/     # ảnh cooksnap
-  avatars/<userId>/       # avatar người dùng
-  challenges/<userId>/    # banner thử thách
-  banners/<userId>/       # ảnh banner biên tập
-  seed/dishes/            # ảnh món ăn của seed, public_id = slug
+Authentication       /auth/register, /auth/login, /auth/refresh, /auth/logout,
+                     /auth/logout-all, /auth/me, /auth/change-password
+Recipes              /recipes, /recipes/suggestions, /recipes/:slug,
+                     /recipes/:id/publish, /recipes/:id/view
+Search and SEO       /categories, /tags, /trending-keywords, /sitemap.xml,
+                     /sitemap-:page.xml, /robots.txt
+Bookmarks            /recipes/:id/bookmark, /me/bookmarks
+Collections          /me/collections, /collections/:id
+Cooksnaps/comments   /recipes/:id/cooksnaps, /recipes/:id/comments,
+                     /cooksnaps/:id, /comments/:id
+Profiles and feed    /users/:username, /users/:id/follow, /me/feed
+Challenges           /challenges, /challenges/:id, /challenges/:id/entries
+Moderation           /moderation/reports, /moderation/review-queue,
+                     /moderation/recipes/:id/review
+Administration       /admin/users, /admin/content-dashboard, /admin/audit-logs
+Media and notifications  /media/signature, /me/notifications
+Editorial banners    /banners, /editorial/banners
 ```
 
-`POST /api/v1/media/signature` trả `folder` + `public_id`; client phải gửi lại đúng hai tham số này khi upload lên Cloudinary.
+## Development conventions
 
-Cập nhật ảnh món ăn của seed (nguồn Wikimedia Commons, lưu manifest để seed chạy offline):
-
-```bash
-cd server
-node --env-file=.env prisma/fetch-dish-images.mjs                 # chỉ tải ảnh còn thiếu
-node --env-file=.env prisma/fetch-dish-images.mjs --refresh       # tải lại toàn bộ
-node --env-file=.env prisma/fetch-dish-images.mjs --only=pho-bo   # một vài món
-```
-
-Worker dọn ảnh mồ côi: `npm run worker:media-cleanup --workspace server` (hoặc service `media-cleanup-worker` trong `docker-compose.yml`).
+- Make database changes through Prisma Migrate; do not use `prisma db push` for production.
+- Validate request bodies, parameters, and query strings on the server; enforce authentication, role, and ownership checks in the API.
+- Keep business logic in services and use transactions for multi-record operations.
+- Preserve stable API error codes and never expose production stack traces or sensitive authentication data.
+- Handle loading, empty, error, and success states for asynchronous client requests.
+- Commit coherent changes in small units using Conventional Commits, for example `feat(recipes): add recipe draft creation` or `fix(recipes): validate recipe ownership`.
 
 ---
 
-## Kiểm thử & chất lượng
+*Built to support a welcoming cooking community with useful recipes and trustworthy content.*
 
-```bash
-npm run lint              # ESLint cho client + server
-npm run build             # build production client (Vite)
-npm test                  # 68 test: 66 pass, 2 skip (Redis, Cloudinary integration)
-npm run test:redis        # integration test Redis (cần Docker Redis)
-npm run prisma:validate   # kiểm tra schema Prisma
-```
-
-- `npm test` dùng `server/.env.example` và `server/test.env`; Redis bị tắt trong test để rate-limit chạy trong từng process, tránh chia sẻ counter giữa các file test song song.
-- `npm run test:redis` kiểm tra kết nối, phiên bản, bộ nhớ và eviction policy `allkeys-lru` (đổi đích bằng `REDIS_URL`).
-
----
-
-## Tổng quan API
-
-Tất cả endpoint dùng prefix `/api/v1`, response `{ data, meta, error }`.
-
-```text
-# Auth
-POST   /auth/register            POST   /auth/login
-POST   /auth/refresh             POST   /auth/logout
-POST   /auth/logout-all          GET    /auth/me
-POST   /auth/change-password
-
-# Recipes
-GET    /recipes                  POST   /recipes
-GET    /recipes/suggestions      GET    /recipes/:slug
-PATCH  /recipes/:id              DELETE /recipes/:id
-POST   /recipes/:id/publish      POST   /recipes/:id/view
-POST   /recipes/:id/report
-
-# Taxonomy & SEO
-GET    /categories  GET /tags    GET /trending-keywords
-GET    /sitemap.xml  GET /sitemap-:page.xml  GET /robots.txt
-
-# Bookmarks & collections
-POST   /recipes/:id/bookmark     DELETE /recipes/:id/bookmark
-GET    /me/bookmarks             GET    /me/collections
-GET    /collections/:id          POST   /collections
-PATCH  /collections/:id          DELETE /collections/:id
-
-# Cooksnaps & comments
-GET    /recipes/:id/cooksnaps    POST   /recipes/:id/cooksnaps
-DELETE /cooksnaps/:id            GET    /recipes/:id/comments
-POST   /recipes/:id/comments      DELETE /comments/:id
-
-# Follow & feed
-POST   /users/:id/follow         DELETE /users/:id/follow
-GET    /users/:username          GET    /me/feed
-
-# Challenges
-GET    /challenges               GET    /challenges/:id
-POST   /challenges               PATCH  /challenges/:id
-DELETE /challenges/:id           POST   /challenges/:id/entries
-DELETE /challenges/:id/entries/:entryId
-
-# Moderation & admin
-POST   /moderation/:targetType/:id/report
-GET    /moderation/reports       POST   /moderation/reports/:id/resolve
-GET    /moderation/review-queue  POST   /moderation/recipes/:id/review
-PATCH  /moderation/recipes/:id/featured
-GET    /admin/users              PATCH  /admin/users/:id
-GET    /admin/content-dashboard  GET    /admin/audit-logs
-
-# Media, notification, banner
-POST   /media/signature          GET    /me/notifications
-PATCH  /me/notifications/:id/read  POST /me/notifications/read-all
-GET    /banners                  GET    /editorial/banners
-POST   /editorial/banners        PATCH  /editorial/banners/:id
-DELETE /editorial/banners/:id
-```
-
-Mã lỗi HTTP dùng: `200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`.
-
----
-
-## Quy ước phát triển
-
-- Mọi thay đổi schema đi qua **Prisma migration**; không dùng `prisma db push` cho production.
-- Không lưu binary ảnh trong PostgreSQL.
-- Kiểm tra authentication, permission và ownership ở backend cho mọi resource.
-- Validate toàn bộ body / params / query; dùng transaction cho thao tác nhiều bảng.
-- API lỗi trả `error.code` ổn định, không trả stack trace trong production.
-- Frontend không dùng mock data sau khi API đã có; mỗi request async có loading / empty / error / success state.
-- Route chỉ khai báo endpoint; controller xử lý request/response; service xử lý nghiệp vụ.
-- Commit theo từng chức năng, message theo Conventional Commits, ví dụ:
-  - `feat(auth): add email registration`
-  - `feat(recipes): add recipe draft creation`
-  - `fix(recipes): validate recipe ownership`
-
----
-
-<p align="center"><i>Xây dựng với mục tiêu một cộng đồng nấu ăn có nội dung đáng tin cậy và an toàn.</i></p>
