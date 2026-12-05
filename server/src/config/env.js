@@ -1,4 +1,7 @@
 import 'dotenv/config';
+import { assertTestDatabase } from './testDatabase.js';
+
+if (process.env.NODE_ENV === 'test') assertTestDatabase(process.env.DATABASE_URL);
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
