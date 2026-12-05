@@ -38,8 +38,9 @@ const tags = [
   { name: 'Món Ấn Độ', slug: 'mon-an-do' },
 ];
 
-// Placeholder recipes from the first seed version, replaced by the dish catalogue.
-const LEGACY_RECIPE_SLUGS = ['canh-rau-cu-thanh-mat', 'bun-tron-rau-xanh', 'yen-mach-trai-cay-buoi-sang'];
+// Recipes the seed used to create and now removes: placeholders from the first seed version, and
+// `mam-tep-chung-thit`, dropped because no correctly sourced cover photo exists for it.
+const LEGACY_RECIPE_SLUGS = ['canh-rau-cu-thanh-mat', 'bun-tron-rau-xanh', 'yen-mach-trai-cay-buoi-sang', 'mam-tep-chung-thit'];
 const LEGACY_CATEGORY_SLUGS = ['mon-viet'];
 const FEATURED_SLUGS = new Set([
   'pho-bo', 'bun-cha', 'com-tam-suon-nuong', 'banh-mi-thit',
