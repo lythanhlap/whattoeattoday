@@ -24,6 +24,7 @@ Bếp Nhà is a responsive community website for discovering, saving, sharing, a
 - Public, private, and unlisted visibility, with ownership and role checks enforced by the API.
 - Editorial review actions include approval, rejection, and revision requests with notes and audit history.
 - Recipe pages support serving-size scaling, printing, sharing, reporting, and valid view counts.
+- A full-screen, step-by-step cooking mode at `/cong-thuc/:slug/nau` with a scaled ingredient drawer, a kitchen timer that survives hidden tabs, progress saved on the device, and a Cooksnap shortcut when the dish is done.
 
 ### Search and discovery
 
@@ -134,6 +135,10 @@ package.json            npm workspaces and root scripts
    ```
 
 Health endpoints: `GET /api/v1/health` and `GET /api/v1/health/redis`.
+
+If the API cannot listen on port 3000 (`EADDRINUSE` or `EACCES`), another process is using it or the OS reserves it; on Windows, Hyper-V/WinNAT can reserve ranges that include 3000 (`netsh int ipv4 show excludedportrange protocol=tcp`). Set `PORT` in `server/.env` and `VITE_API_BASE_URL` in `client/.env` to a free port such as 4000.
+
+Tests use a separate `recipe_community_test` database (see `server/test.env`); `npm test` applies migrations to it first and refuses to run against a database whose name does not end in `_test`.
 
 The local seed includes an editor account (`seed@bepnha.local` / `seed-password-change-me`), sample categories and tags, recipes, and an active challenge. These credentials and records are for local development only; change the password and do not use seed data as production content.
 

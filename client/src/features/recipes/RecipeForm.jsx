@@ -19,7 +19,7 @@ function initialValues(recipe) {
   };
 }
 
-function numberOrNull(value) { return value === '' ? null : Number(value); }
+function numberOrNull(value) { return value === '' || value === null || value === undefined ? null : Number(value); }
 
 function buildPayload(values, visibility = values.visibility) {
   return {

@@ -231,6 +231,8 @@ export function RecipeDetailPage() {
   const { recipe } = state;
   const isAuthor = user?.id === recipe.authorId;
   const canEdit = isAuthor || ['EDITOR', 'ADMIN'].includes(user?.role);
+  // Saving, cooksnaps, comments and reports only apply to published public recipes (BUSINESS_REQUIREMENTS §13–§15).
+  const isCommunityOpen = recipe.status === 'PUBLISHED' && recipe.visibility === 'PUBLIC' && !recipe.hiddenAt && !recipe.deletedAt;
   const replyCount = comments.reduce((total, comment) => total + (comment.replies?.length || 0), 0);
 
   const shareRecipe = async () => {
@@ -248,7 +250,7 @@ export function RecipeDetailPage() {
   };
 
   const toggleBookmark = async () => {
-    if (!accessToken) { navigate('/dang-nhap'); return; }
+    if (!accessToken) { navigate('/dang-nhap', { state: { from: location.pathname } }); return; }
     setBookmarking(true);
     try {
       if (saved) await communityApi.removeBookmark(recipe.id, accessToken);
@@ -265,7 +267,7 @@ export function RecipeDetailPage() {
   };
 
   const report = async () => {
-    if (!accessToken) { navigate('/dang-nhap'); return; }
+    if (!accessToken) { navigate('/dang-nhap', { state: { from: location.pathname } }); return; }
     try {
       await communityApi.reportRecipe(recipe.id, { reason: reportReason, description: reportDescription || undefined }, accessToken);
       setReportMessage('Đã gửi báo cáo để moderator kiểm tra.');
@@ -275,7 +277,7 @@ export function RecipeDetailPage() {
 
   const submitCooksnap = async (event) => {
     event.preventDefault();
-    if (!accessToken) { navigate('/dang-nhap'); return; }
+    if (!accessToken) { navigate('/dang-nhap', { state: { from: location.pathname } }); return; }
     setCooksnapStatus('submitting'); setCooksnapError(null);
     try {
       const uploaded = imageFile ? await uploadImageToCloudinary(imageFile, accessToken, 'cooksnap') : null;
@@ -304,7 +306,7 @@ export function RecipeDetailPage() {
 
   const submitComment = async (event) => {
     event.preventDefault();
-    if (!accessToken) { navigate('/dang-nhap'); return; }
+    if (!accessToken) { navigate('/dang-nhap', { state: { from: location.pathname } }); return; }
     setCommentStatus('submitting'); setCommentError(null);
     try {
       const result = await communityApi.createComment(recipe.id, commentContent, accessToken);
@@ -316,7 +318,7 @@ export function RecipeDetailPage() {
 
   const submitReply = async (event, parentId) => {
     event.preventDefault();
-    if (!accessToken) { navigate('/dang-nhap'); return; }
+    if (!accessToken) { navigate('/dang-nhap', { state: { from: location.pathname } }); return; }
     setReplyStatus('submitting'); setCommentError(null);
     try {
       const result = await communityApi.createComment(recipe.id, replyContent, accessToken, parentId);
@@ -346,7 +348,7 @@ export function RecipeDetailPage() {
   };
 
   const reportCommunityItem = async (targetType, id) => {
-    if (!accessToken) { navigate('/dang-nhap'); return; }
+    if (!accessToken) { navigate('/dang-nhap', { state: { from: location.pathname } }); return; }
     try {
       await communityApi.reportTarget(targetType, id, { reason: 'OTHER' }, accessToken);
       setReportMessage('Đã gửi báo cáo để moderator kiểm tra.');
@@ -467,15 +469,17 @@ export function RecipeDetailPage() {
             <Link className="secondary-button button-link" to={`/cong-thuc/${recipe.slug}/chinh-sua`}>
               <Icon name="pen" size={16} />{__translateUiText("Chỉnh sửa\n            ")}</Link>
           )}
-          <button className={saved ? 'primary-button is-saved' : 'primary-button'} type="button" disabled={bookmarking} onClick={toggleBookmark}>
-            <Icon name="bookmark" size={16} />{__translateUiValue((saved ? 'Đã lưu' : 'Lưu công thức'))}
-          </button>
+          {isCommunityOpen && (
+            <button className={saved ? 'primary-button is-saved' : 'primary-button'} type="button" disabled={bookmarking} onClick={toggleBookmark}>
+              <Icon name="bookmark" size={16} />{__translateUiValue((saved ? 'Đã lưu' : 'Lưu công thức'))}
+            </button>
+          )}
           <button className="secondary-button" type="button" onClick={shareRecipe}>
             <Icon name="external" size={16} />{__translateUiText("Chia sẻ\n          ")}</button>
           <button className="secondary-button" type="button" onClick={() => window.print()}>
             <Icon name="book" size={16} />In
           </button>
-          {accessToken && collections.length > 0 && (
+          {isCommunityOpen && accessToken && collections.length > 0 && (
             <select className="collection-select" value={collectionId} onChange={(event) => changeCollection(event.target.value)} aria-label={__translateUiText("Bộ sưu tập lưu công thức")}>
               <option value="">{__translateUiText("Không phân loại")}</option>
               {collections.map((collection) => <option key={collection.id} value={collection.id}>{__translateUiValue((collection.name))}</option>)}
@@ -592,6 +596,8 @@ export function RecipeDetailPage() {
         </section>
       )}
 
+      {isCommunityOpen ? (
+        <>
       <section className="cooksnap-section" id="chia-se-anh" tabIndex={-1}>
         <div className="section-heading">
           <div>
@@ -711,6 +717,10 @@ export function RecipeDetailPage() {
           )}
         </div>
       </details>
+        </>
+      ) : (
+        <p className="section-empty community-closed">{__translateUiText("Lưu công thức, ảnh đã nấu, bình luận và báo cáo chỉ mở khi công thức được xuất bản công khai.")}</p>
+      )}
 
       <section className="related-section">
         <div className="section-heading">

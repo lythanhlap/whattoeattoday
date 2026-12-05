@@ -279,6 +279,7 @@ button, [type="button"], [type="submit"] { -webkit-tap-highlight-color: transpar
 .icon-button:active { transform: scale(0.96); }
 
 .notification-button { position: relative; }
+.header-actions .icon-button { flex-shrink: 0; }
 .notification-badge {
   position: absolute;
   top: -3px;
@@ -3708,4 +3709,11 @@ body.cook-mode-active { overflow: hidden; }
   .cook-dialog,
   .cook-start-banner,
   .cook-inline-start { display: none !important; }
+}
+
+/* Empty search: related keyword suggestions */
+.empty-state .empty-suggestions {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 4px 0 8px;
 }

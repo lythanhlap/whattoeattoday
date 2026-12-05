@@ -148,6 +148,11 @@ function UserManager() {
                   <td>
                     <select aria-label={__translateUiValue((`Trạng thái của ${user.username}`))} value={user.status} disabled={workingId === user.id} onChange={(event) => update(user.id, { status: event.target.value })}><option>ACTIVE</option><option>PENDING</option><option>SUSPENDED</option><option>DELETED</option></select>
                     {user.status === 'SUSPENDED' && <small>{__translateUiValue((user.suspendedUntil ? `Khóa đến ${formatDate(user.suspendedUntil)}` : 'Khóa không thời hạn'))}</small>}
+                    {user.status === 'SUSPENDED' && user.suspendedUntil && (
+                      <button type="button" className="text-button" disabled={workingId === user.id} onClick={() => { if (window.confirm(__translateUiText('Khóa vĩnh viễn tài khoản này?'))) update(user.id, { status: 'SUSPENDED' }); }}>
+                        {__translateUiText('Khóa vĩnh viễn')}
+                      </button>
+                    )}
                   </td>
                   <td><button className="text-button" type="button" disabled={workingId === user.id} onClick={() => warn(user.id)}>{__translateUiText("Cảnh báo")}</button><small>{__translateUiValue((user.lastLoginAt ? `Đăng nhập ${formatDate(user.lastLoginAt)}` : 'Chưa đăng nhập'))}</small></td>
                 </tr>

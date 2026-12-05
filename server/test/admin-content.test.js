@@ -216,3 +216,23 @@ test('moderator can warn and temporarily suspend a member with audit trail', asy
   const audit = await request(app).get('/api/v1/admin/audit-logs').set('Authorization', `Bearer ${admin.token}`);
   assert.equal(audit.body.data.some((log) => log.action === 'USER_SUSPENDED' && log.targetId === member.id), true);
 });
+
+test('admin suspension is permanent even after a temporary suspension', async () => {
+  const member = await createUser('permaban');
+  const admin = await createUser('permaadmin');
+  await prisma.user.update({ where: { id: admin.id }, data: { role: 'ADMIN' } });
+
+  const temporary = await request(app).post(`/api/v1/moderation/users/${member.id}/suspend`).set('Authorization', `Bearer ${admin.token}`).send({ durationDays: 3, reason: 'Vi phạm lần đầu.' });
+  assert.equal(temporary.status, 200);
+  assert.ok(temporary.body.data.user.suspendedUntil);
+
+  const permanent = await request(app).patch(`/api/v1/admin/users/${member.id}`).set('Authorization', `Bearer ${admin.token}`).send({ status: 'SUSPENDED' });
+  assert.equal(permanent.status, 200);
+  assert.equal(permanent.body.data.user.status, 'SUSPENDED');
+  assert.equal(permanent.body.data.user.suspendedUntil, null);
+
+  const login = await request(app).post('/api/v1/auth/login').send({ identifier: member.username, password: 'correct horse battery staple' });
+  assert.equal(login.status, 401);
+  const stored = await prisma.user.findUnique({ where: { id: member.id }, select: { status: true } });
+  assert.equal(stored.status, 'SUSPENDED');
+});

@@ -49,7 +49,8 @@ export function validateRecipeInput(body, { partial = false } = {}) {
     if (!partial && (!steps || steps.length === 0)) errors.steps = 'At least one step is required';
     steps?.forEach((step, index) => {
       if (!step || typeof step.instruction !== 'string' || step.instruction.trim().length === 0) errors[`steps.${index}.instruction`] = 'Step instruction is required';
-      if (step?.durationMinutes !== undefined && (!Number.isInteger(step.durationMinutes) || step.durationMinutes < 0)) errors[`steps.${index}.durationMinutes`] = 'Duration must be a non-negative integer';
+      // An empty duration is sent as null by the recipe form and is optional.
+      if (step) positiveInteger(step.durationMinutes, `steps.${index}.durationMinutes`, errors);
     });
   }
   if (tagIds && (tagIds.some((id) => typeof id !== 'string') || new Set(tagIds).size !== tagIds.length)) errors.tagIds = 'Tag ids must be unique strings';

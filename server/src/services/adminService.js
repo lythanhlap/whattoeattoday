@@ -51,6 +51,8 @@ export async function updateUser(actorId, userId, input) {
           status: input.status,
           ...(input.status === 'DELETED' ? { deletedAt: new Date(), suspendedUntil: null, suspensionReason: null } : {}),
           ...(input.status === 'ACTIVE' ? { deletedAt: null, suspendedUntil: null, suspensionReason: null } : {}),
+          // An admin-set suspension has no end date: it is a permanent lock until an admin reactivates the account.
+          ...(input.status === 'SUSPENDED' ? { suspendedUntil: null } : {}),
         } : {}),
       },
       select: { id: true, email: true, username: true, role: true, status: true, createdAt: true, lastLoginAt: true, suspendedUntil: true, profile: { select: { displayName: true, avatarUrl: true } } },

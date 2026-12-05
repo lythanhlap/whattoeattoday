@@ -1,7 +1,7 @@
 import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { recipeApi, taxonomyApi } from '../services/apiClient.js';
+import { discoveryApi, recipeApi, taxonomyApi } from '../services/apiClient.js';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { EmptyState, ErrorState, SkeletonGrid } from '../features/recipes/RecipeStates.jsx';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
@@ -58,6 +58,17 @@ export function RecipesPage() {
   }, [categoryId, diet, hasCooksnap, ingredient, maxCookTime, page, query, sort, tagQuery]);
 
   useEffect(() => { load(); }, [load]);
+
+  const isEmptyResult = state.status === 'success' && state.items.length === 0;
+  const [relatedKeywords, setRelatedKeywords] = useState([]);
+  useEffect(() => {
+    if (!isEmptyResult || relatedKeywords.length > 0) return undefined;
+    let active = true;
+    discoveryApi.trendingKeywords()
+      .then((result) => { if (active) setRelatedKeywords((result.keywords || []).filter((item) => item.keyword && item.keyword !== query).slice(0, 6)); })
+      .catch(() => { if (active) setRelatedKeywords([]); });
+    return () => { active = false; };
+  }, [isEmptyResult, query, relatedKeywords.length]);
 
   useEffect(() => {
     Promise.all([taxonomyApi.categories(), taxonomyApi.tags()])
@@ -315,6 +326,16 @@ export function RecipesPage() {
       {state.status === 'success' && state.items.length === 0 && (
         <EmptyState title={__translateUiText("Không tìm thấy công thức phù hợp")} icon="search">
           <p>{__translateUiText("Thử từ khóa ngắn hơn, bỏ bớt bộ lọc hoặc khám phá danh mục khác.")}</p>
+          {relatedKeywords.length > 0 && (
+            <div className="trending-keywords empty-suggestions" aria-label={__translateUiText("Từ khóa gợi ý")}>
+              <span className="trending-label">{__translateUiText("Thử tìm:")}</span>
+              {relatedKeywords.map((keyword) => (
+                <Link key={keyword.slug || keyword.keyword} className="keyword-chip" to={`/cong-thuc?q=${encodeURIComponent(keyword.keyword)}`}>
+                  {__translateUiValue((keyword.keyword))}
+                </Link>
+              ))}
+            </div>
+          )}
           <Link className="secondary-button button-link" to="/cong-thuc">{__translateUiText("Xóa bộ lọc")}</Link>
         </EmptyState>
       )}
