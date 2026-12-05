@@ -18,6 +18,7 @@ const categories = [
   { name: 'Bữa sáng', slug: 'bua-sang', description: 'Món ăn bắt đầu ngày mới.' },
   { name: 'Tráng miệng & đồ uống', slug: 'trang-mieng', description: 'Chè, bánh ngọt và đồ uống.' },
   { name: 'Món Âu', slug: 'mon-au', description: 'Món Ý, Pháp, Tây Ban Nha, Anh và các nước châu Âu.' },
+  { name: 'Món Ấn Độ', slug: 'mon-an-do', description: 'Cà ri, bánh mì, cơm và các món ăn đặc trưng Ấn Độ.' },
 ];
 
 const tags = [
@@ -34,6 +35,7 @@ const tags = [
   { name: 'Món Âu', slug: 'mon-au' },
   { name: 'Món Ý', slug: 'mon-y' },
   { name: 'Món Pháp', slug: 'mon-phap' },
+  { name: 'Món Ấn Độ', slug: 'mon-an-do' },
 ];
 
 // Placeholder recipes from the first seed version, replaced by the dish catalogue.
@@ -161,10 +163,12 @@ async function main() {
       difficulty: data.difficulty ?? 'EASY',
       tips: data.tips ?? null,
       storageInstructions: data.storage ?? null,
-      status: 'PUBLISHED',
-      visibility: 'PUBLIC',
-      publishedAt,
-      featuredAt: FEATURED_SLUGS.has(data.slug) ? publishedAt : null,
+      // A recipe must have a cover image before it is published (BUSINESS_REQUIREMENTS §10, §19),
+      // so a dish without a correctly sourced photo stays a private draft.
+      status: coverId ? 'PUBLISHED' : 'DRAFT',
+      visibility: coverId ? 'PUBLIC' : 'PRIVATE',
+      publishedAt: coverId ? publishedAt : null,
+      featuredAt: coverId && FEATURED_SLUGS.has(data.slug) ? publishedAt : null,
       authorId: user.id,
     };
 
@@ -227,7 +231,7 @@ async function main() {
     });
   }
 
-  const challengeRecipes = seededRecipes.filter((recipe) => CHALLENGE_RECIPE_SLUGS.includes(recipe.slug));
+  const challengeRecipes = seededRecipes.filter((recipe) => recipe.status === 'PUBLISHED' && CHALLENGE_RECIPE_SLUGS.includes(recipe.slug));
   for (const recipe of challengeRecipes) {
     await prisma.challengeEntry.upsert({
       where: { challengeId_recipeId: { challengeId: challenge.id, recipeId: recipe.id } },
@@ -236,7 +240,7 @@ async function main() {
     });
   }
 
-  console.log(`Seeded ${categories.length} categories, ${tags.length} tags, ${dishes.length} dishes (${withCover} covers, ${galleryCount} gallery images) and 1 challenge.`);
+  console.log(`Seeded ${categories.length} categories, ${tags.length} tags, ${dishes.length} dishes (${withCover} published with covers, ${dishes.length - withCover} kept as drafts without a cover, ${galleryCount} gallery images) and 1 challenge.`);
 }
 
 main().catch(async (error) => {

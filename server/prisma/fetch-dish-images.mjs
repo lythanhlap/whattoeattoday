@@ -75,6 +75,15 @@ const MANUAL_FILES = {
   'banh-trang-nuong': 'Pizzabanhtrangnuong1.jpg',
   'canh-bun': 'Tô bún riêu (canh bún) ng12th8n2022 (1).jpg',
   'dau-phu-sot-ca-chua': 'Dau sot ca, tofu stuffed with pork, in tomato sauce.jpg',
+  'chicken-biryani': 'Chicken Hyderabadi Biryani.JPG',
+  'dal-tadka': 'Dal Tadka-Delhi.jpg',
+  'vegetable-korma': 'Vegetable Korma 03.jpg',
+  'pav-bhaji': 'Pav Bhaji at Home.JPG',
+  'naan': 'Annapurna_Naan.jpg',
+  'pakora': 'Onion_pakora_-_a.jpg',
+  'tandoori-chicken': 'Tandoori Chicken 1.JPG',
+  'gulab-jamun': 'Gulab Jamun as a Diwali Sweet.jpg',
+  'mango-lassi': 'Lassi de mango.JPG',
 };
 
 // Curated Commons files. Add only photos that clearly depict the named dish.
