@@ -8,6 +8,7 @@ import { AccountPage } from '../pages/AccountPage.jsx';
 import { ProtectedRoute } from '../features/auth/ProtectedRoute.jsx';
 import { RecipesPage } from '../pages/RecipesPage.jsx';
 import { RecipeDetailPage } from '../pages/RecipeDetailPage.jsx';
+import { RecipeCookingPage } from '../pages/RecipeCookingPage.jsx';
 import { RecipeFormPage } from '../pages/RecipeFormPage.jsx';
 import { CollectionPage } from '../pages/CollectionPage.jsx';
 import { ModerationPage } from '../pages/ModerationPage.jsx';
@@ -22,6 +23,7 @@ import { EditorPage } from '../pages/EditorPage.jsx';
 export function AppRoutes() {
   return (
     <Routes>
+      <Route path="/cong-thuc/:slug/nau" element={<RecipeCookingPage />} />
       <Route element={<AppLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/cong-thuc" element={<RecipesPage />} />

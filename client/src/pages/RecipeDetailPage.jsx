@@ -5,6 +5,7 @@ import { useAuth } from '../features/auth/AuthContext.jsx';
 import { communityApi, recipeApi, uploadImageToCloudinary } from '../services/apiClient.js';
 import { ErrorState, LoadingState, NotFoundState } from '../features/recipes/RecipeStates.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
+import { StartCookingBanner } from '../features/recipes/cooking/StartCookingBanner.jsx';
 import { scaleQuantity } from '../utils/quantity.js';
 import { optimizedImageUrl } from '../utils/image.js';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
@@ -170,6 +171,18 @@ export function RecipeDetailPage() {
     const element = document.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (element) element.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [comments, location.hash]);
+
+  useEffect(() => {
+    if (!location.state?.focusCooksnap || state.status !== 'success') return undefined;
+    const target = document.getElementById('chia-se-anh');
+    if (!target) return undefined;
+    const timer = window.setTimeout(() => {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.focus({ preventScroll: true });
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname, location.search, location.state?.focusCooksnap, navigate, state.status]);
 
   useEffect(() => {
     if (!categoryId || !recipeId) { setRelated([]); return; }
@@ -494,6 +507,8 @@ export function RecipeDetailPage() {
         <div><Icon name="heart" size={19} /><span><strong>{__translateUiValue((recipe.saveCount ?? 0))}</strong><small>{__translateUiText("lượt lưu")}</small></span></div>
       </div>
 
+      <StartCookingBanner recipe={recipe} servings={servings} />
+
       {recipe.images?.length > 0 && (
         <section className="recipe-gallery" aria-label={__translateUiText("Ảnh bổ sung của công thức")}>
           <h2>{__translateUiText("Ảnh bổ sung")}</h2>
@@ -538,7 +553,15 @@ export function RecipeDetailPage() {
         </aside>
 
         <section className="steps-panel">
-          <h2>{__translateUiText("Cách làm")}</h2>
+          <div className="steps-heading">
+            <h2>{__translateUiText("Cách làm")}</h2>
+            {recipe.steps?.length > 0 && (
+              <Link className="cook-inline-start" to={`/cong-thuc/${recipe.slug}/nau`} state={{ servings }}>
+                <Icon name="play" size={15} />
+                {__translateUiText("Bắt đầu nấu")}
+              </Link>
+            )}
+          </div>
           <ol className="steps-list">
             {recipe.steps.map((step) => (
               <li key={step.id}>
@@ -569,7 +592,7 @@ export function RecipeDetailPage() {
         </section>
       )}
 
-      <section className="cooksnap-section">
+      <section className="cooksnap-section" id="chia-se-anh" tabIndex={-1}>
         <div className="section-heading">
           <div>
             <h2>{__translateUiText("Ảnh đã nấu ")}<span className="count-badge">{__translateUiValue((cooksnaps.length))}</span></h2>

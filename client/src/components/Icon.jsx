@@ -17,6 +17,46 @@ const ICON_PATHS = {
       <path d="M12 7.5V12l3 2" />
     </>
   ),
+  timer: (
+    <>
+      <circle cx="12" cy="13.5" r="7" />
+      <path d="M12 13.5V10M9.5 3h5M12 3v3.5" />
+    </>
+  ),
+  play: <path d="M8 5.5l10 6.5-10 6.5v-13z" />,
+  pause: <path d="M9 5.5v13M15 5.5v13" />,
+  rotate: (
+    <>
+      <path d="M19.5 12a7.5 7.5 0 11-2.2-5.3" />
+      <path d="M19.5 4.5V11h-6.5" />
+    </>
+  ),
+  volume: (
+    <>
+      <path d="M4 9.5h3l4-3.5v12l-4-3.5H4z" />
+      <path d="M15 8.5a5 5 0 010 7M17.5 6a8 8 0 010 12" />
+    </>
+  ),
+  'volume-off': (
+    <>
+      <path d="M4 9.5h3l4-3.5v12l-4-3.5H4z" />
+      <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" />
+    </>
+  ),
+  'arrow-left': <path d="M19 12H5M11 6l-6 6 6 6" />,
+  camera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3v11H4V8z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  minus: <path d="M5 12h14" />,
+  utensils: (
+    <>
+      <path d="M7 3v7a2 2 0 004 0V3M9 3v18" />
+      <path d="M16 3c2 1.5 3 4 3 7h-3v11" />
+    </>
+  ),
   flame: (
     <path d="M12 3c3 3.8 5 6.2 5 9.2A5 5 0 017 12.2c0-1.9.9-3.1 2-4.2.1 1.9.9 2.9 1.8 3.2.4-2.7.8-5.2 1.2-8.2z" />
   ),
