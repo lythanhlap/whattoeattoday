@@ -191,11 +191,20 @@ export function HomePage() {
     url: window.location.origin,
   });
 
+  // Sections above the target load after the first render and push it down,
+  // so scroll again once every section has settled.
+  const sectionsSettled = [challenges, latest, popular, featured, vegetarian, eatClean, cooksnaps, trending, categories, banners]
+    .every((section) => section.status !== 'loading');
   useEffect(() => {
     if (!location.hash) return;
     const target = document.getElementById(location.hash.slice(1));
-    target?.scrollIntoView({ block: 'start' });
-  }, [location.hash]);
+    if (!target) return;
+    // offsetTop ignores the reveal animation's transform, which would otherwise shift the landing spot.
+    let top = 0;
+    for (let node = target; node; node = node.offsetParent) top += node.offsetTop;
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    window.scrollTo({ top: Math.max(top - margin, 0), behavior: 'instant' });
+  }, [location.hash, sectionsSettled]);
 
   const teaserTitles = [...latest.items, ...popular.items].map((recipe) => recipe.title);
 
