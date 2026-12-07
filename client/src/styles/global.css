@@ -2336,6 +2336,17 @@ fieldset legend {
 .saved-list li a { font-weight: 600; text-decoration: none; }
 .saved-list li a:hover { text-decoration: underline; }
 .saved-list li span { color: var(--muted); font-size: 0.8rem; }
+.saved-list li .saved-unavailable { color: var(--muted); font-size: 0.95rem; font-weight: 600; }
+.saved-unavailable small {
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--line, #ddd);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.recipe-card.is-unavailable { opacity: 0.72; }
 
 .collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.85rem; list-style: none; }
 .collection-grid li {
@@ -4405,3 +4416,38 @@ body.cook-mode-active { overflow: hidden; }
   .rating-summary { justify-items: start; text-align: left; }
   .rating-mine { padding-left: 0; padding-top: 1rem; border-left: 0; border-top: 1px solid var(--line); }
 }
+
+/* community rules */
+.rules-page { max-width: 1080px; margin: 0 auto; padding: 2rem 0 3rem; }
+.rules-page > .lead { max-width: 62ch; }
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem;
+  margin: 1.75rem 0;
+}
+.rules-card {
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface, #fff);
+}
+.rules-card h2 { margin: 0.75rem 0 0.5rem; font-size: 1.1rem; }
+.rules-card ul, .rules-columns ul:not(.rules-tags) { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.4rem; }
+.rules-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--green-soft, #e8f1e6);
+  color: var(--green, #2f6b3a);
+}
+.rules-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+.rules-columns h2 { font-size: 1.2rem; }
+.rules-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+.rules-tags li { padding: 0.25rem 0.7rem; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 0.85rem; }
+.rules-cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+.form-rules-note, .report-rules-note { color: var(--muted); font-size: 0.88rem; }
+.form-rules-note { margin: -0.5rem 0 1.25rem; }
+.form-rules-note svg { margin-right: 0.35rem; vertical-align: -0.2em; }

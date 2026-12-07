@@ -192,11 +192,14 @@ export function AccountPage() {
                 <ul className="saved-list">
                   {bookmarks.map((bookmark) => (
                     <li key={`${bookmark.userId}-${bookmark.recipeId}`}>
-                      <Link to={`/cong-thuc/${bookmark.recipe.slug}`}>
-                        {__translateUiValue((bookmark.recipe.status === 'PUBLISHED' && bookmark.recipe.visibility === 'PUBLIC'
-                          ? bookmark.recipe.title
-                          : `${bookmark.recipe.title} (không khả dụng)`))}
-                      </Link>
+                      {bookmark.recipe.available === false ? (
+                        <span className="saved-unavailable">
+                          {__translateUiValue((bookmark.recipe.title))}{' '}
+                          <small className="status-pill">{__translateUiText("Không còn khả dụng")}</small>
+                        </span>
+                      ) : (
+                        <Link to={`/cong-thuc/${bookmark.recipe.slug}`}>{__translateUiValue((bookmark.recipe.title))}</Link>
+                      )}
                       <span>
                         {__translateUiValue((bookmark.collection?.name || 'Chưa phân loại'))}{__translateUiValue((' '))}
                         <button className="icon-button" type="button" aria-label={__translateUiValue((`Bỏ lưu ${bookmark.recipe.title}`))} onClick={() => removeBookmark(bookmark.recipeId)}>{__translateUiText("×")}</button>

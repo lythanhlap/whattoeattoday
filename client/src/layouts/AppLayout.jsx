@@ -231,6 +231,7 @@ export function AppLayout() {
           </div>
           <div className="footer-column">
             <h2>{__translateUiText("Về Bếp Nhà")}</h2>
+            <Link to="/quy-tac-cong-dong">{__translateUiText("Quy tắc cộng đồng")}</Link>
             <p className="footer-note">{__translateUiText("Nội dung do cộng đồng đóng góp. Hãy tôn trọng bản quyền và ghi rõ nguồn ảnh.")}</p>
           </div>
         </div>

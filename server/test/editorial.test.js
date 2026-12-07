@@ -300,6 +300,8 @@ test('member updates profile, changes password and receives a sitemap entry', as
   assert.equal(sitemap.status, 200);
   assert.match(sitemap.text, new RegExp(recipe.slug));
   assert.match(sitemap.text, /<urlset/);
+  assert.match(sitemap.text, /\/quy-tac-cong-dong</);
+  assert.match(sitemap.text, /\/tu-lanh</);
   const robots = await request(app).get('/robots.txt');
   assert.equal(robots.status, 200);
   assert.match(robots.text, /Sitemap:/);

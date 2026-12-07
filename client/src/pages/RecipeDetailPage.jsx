@@ -728,6 +728,7 @@ export function RecipeDetailPage() {
             <>
               <label>{__translateUiText("Lý do")}<select value={reportReason} onChange={(event) => setReportReason(event.target.value)} aria-label={__translateUiText("Lý do báo cáo")}>{REPORT_REASONS.map((reason) => <option key={reason.value} value={reason.value}>{__translateUiValue((reason.label))}</option>)}</select></label>
               <label>{__translateUiText("Mô tả thêm")}<textarea rows="2" maxLength="1000" value={reportDescription} onChange={(event) => setReportDescription(event.target.value)} /></label>
+              <p className="report-rules-note">{__translateUiText("Xem")} <Link to="/quy-tac-cong-dong">{__translateUiText("quy tắc cộng đồng")}</Link> {__translateUiText("để biết nội dung nào bị coi là vi phạm.")}</p>
               <button className="secondary-button" type="button" onClick={report}>{__translateUiText("Gửi báo cáo")}</button>
             </>
           )}

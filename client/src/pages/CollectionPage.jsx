@@ -5,7 +5,23 @@ import { useAuth } from '../features/auth/AuthContext.jsx';
 import { communityApi } from '../services/apiClient.js';
 import { EmptyState, ErrorState, LoadingState, NotFoundState } from '../features/recipes/RecipeStates.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
+import { Icon } from '../components/Icon.jsx';
 import { optimizedImageUrl } from '../utils/image.js';
+
+function UnavailableRecipe({ recipe }) {
+  return (
+    <article className="recipe-card is-unavailable">
+      <span className="recipe-card-media" aria-hidden="true">
+        <span className="recipe-card-image recipe-card-placeholder"><Icon name="lock" size={34} /></span>
+      </span>
+      <div className="recipe-card-body">
+        <p className="recipe-category">{__translateUiText("Không còn khả dụng")}</p>
+        <h2>{__translateUiValue((recipe.title))}</h2>
+        <p className="recipe-card-desc">{__translateUiText("Công thức này đã bị ẩn, bị xóa hoặc tác giả không còn hoạt động. Bạn vẫn có thể bỏ lưu trong kho cá nhân.")}</p>
+      </div>
+    </article>
+  );
+}
 
 export function CollectionPage() {
   const { id } = useParams(); const { accessToken } = useAuth();
@@ -19,13 +35,15 @@ export function CollectionPage() {
   return (
     <section className="collection-page">
       <Link className="back-link" to="/tai-khoan">{__translateUiText("← Kho cá nhân")}</Link>
-      <p className="eyebrow">{__translateUiText("Bộ sưu tập ")}{__translateUiValue((collection.visibility === 'PUBLIC' ? 'công khai' : 'riêng tư'))}</p>
+      <p className="eyebrow">{__translateUiValue((collection.visibility === 'PUBLIC' ? 'Bộ sưu tập công khai' : 'Bộ sưu tập riêng tư'))}</p>
       <h1>{__translateUiValue((collection.name))}</h1>
       {collection.coverImage?.secureUrl && (
         <img className="collection-cover-large" src={optimizedImageUrl(collection.coverImage.secureUrl, { width: 1200, height: 420 })} alt={__translateUiValue((`Ảnh đại diện bộ sưu tập ${collection.name}`))} width="1200" height="420" />
       )}
       <p className="lead">{__translateUiValue((collection.description || `Các món ăn được lưu bởi ${collection.owner?.profile?.displayName || collection.owner?.username}.`))}</p>
-      {collection.bookmarks.length ? <div className="recipe-grid">{collection.bookmarks.map((bookmark) => <RecipeCard key={`${bookmark.userId}-${bookmark.recipeId}`} recipe={bookmark.recipe} />)}</div> : <EmptyState title={__translateUiText("Bộ sưu tập chưa có recipe")}><p>{__translateUiText("Hãy lưu một công thức vào bộ sưu tập này.")}</p></EmptyState>}
+      {collection.bookmarks.length ? <div className="recipe-grid">{collection.bookmarks.map((bookmark) => (bookmark.recipe.available === false
+        ? <UnavailableRecipe key={`${bookmark.userId}-${bookmark.recipeId}`} recipe={bookmark.recipe} />
+        : <RecipeCard key={`${bookmark.userId}-${bookmark.recipeId}`} recipe={bookmark.recipe} />))}</div> : <EmptyState title={__translateUiText("Bộ sưu tập chưa có recipe")}><p>{__translateUiText("Hãy lưu một công thức vào bộ sưu tập này.")}</p></EmptyState>}
     </section>
   );
 }

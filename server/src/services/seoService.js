@@ -37,7 +37,7 @@ async function loadEntries() {
     }),
   ]);
 
-  const staticUrls = ['/', '/cong-thuc', '/thu-thach'];
+  const staticUrls = ['/', '/cong-thuc', '/thu-thach', '/tu-lanh', '/quy-tac-cong-dong'];
   const entries = [
     ...staticUrls.map((path) => ({ loc: `${base}${path}`, lastmod: new Date().toISOString().slice(0, 10), changefreq: 'daily', priority: path === '/' ? '1.0' : '0.8' })),
     ...recipes.map((recipe) => ({ loc: `${base}/cong-thuc/${encodeURIComponent(recipe.slug)}`, lastmod: recipe.updatedAt.toISOString().slice(0, 10), changefreq: 'weekly', priority: '0.7' })),
