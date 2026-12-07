@@ -196,6 +196,15 @@ function sanitizeRecipe(recipe) {
   return { ...recipe, author };
 }
 
+// Loads public-list shaped recipes for ids already filtered by a public query,
+// keeping the caller's order.
+export async function findRecipesByIdsInOrder(ids) {
+  if (!ids.length) return [];
+  const items = await prisma.recipe.findMany({ where: { id: { in: ids } }, include: recipeInclude });
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return ids.map((id) => byId.get(id)).filter(Boolean).map(sanitizeRecipe);
+}
+
 async function getRecipeById(id, include = recipeInclude) {
   return prisma.recipe.findUnique({ where: { id }, include });
 }

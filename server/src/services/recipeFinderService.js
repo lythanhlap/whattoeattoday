@@ -1,0 +1,106 @@
+import { Prisma } from '@prisma/client';
+import { prisma } from '../lib/prisma.js';
+import { findRecipesByIdsInOrder } from './recipeService.js';
+
+// Basic seasonings most kitchens already have. Matched by exact (accent-
+// insensitive) ingredient name so "nước" never swallows "nước cốt dừa".
+export const PANTRY_STAPLES = [
+  'muối', 'đường', 'dầu ăn', 'nước mắm', 'tiêu', 'hạt tiêu', 'tiêu xay', 'bột ngọt',
+  'hạt nêm', 'nước', 'nước lọc', 'nước sôi', 'xì dầu', 'nước tương', 'giấm',
+];
+
+const publicRecipeWhere = Prisma.sql`
+  r.status = 'PUBLISHED'
+  AND r.visibility = 'PUBLIC'
+  AND r."deletedAt" IS NULL
+  AND r."hiddenAt" IS NULL
+  AND u.status = 'ACTIVE'
+  AND u."deletedAt" IS NULL
+`;
+
+function escapeLike(value) {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
+export async function findRecipesByPantry({ items, includeStaples = true, maxMissing, page = 1, limit = 12 }) {
+  const take = limit;
+  const skip = (page - 1) * take;
+  const patterns = items.map((item) => `%${escapeLike(item)}%`);
+  const staples = includeStaples ? PANTRY_STAPLES : [];
+
+  const rows = await prisma.$queryRaw(Prisma.sql`
+    WITH ingredient_hits AS (
+      SELECT ri."recipeId",
+        ri."displayName",
+        ri."sortOrder",
+        ri."isOptional",
+        EXISTS (
+          SELECT 1 FROM unnest(${patterns}::text[]) AS p(pattern)
+          WHERE immutable_unaccent(ri."displayName") ILIKE immutable_unaccent(p.pattern)
+        ) AS has_item,
+        EXISTS (
+          SELECT 1 FROM unnest(${staples}::text[]) AS s(name)
+          WHERE lower(immutable_unaccent(trim(ri."displayName"))) = lower(immutable_unaccent(s.name))
+        ) AS is_staple
+      FROM recipe_ingredients ri
+      JOIN recipes r ON r.id = ri."recipeId"
+      JOIN users u ON u.id = r."authorId"
+      WHERE ${publicRecipeWhere}
+    ),
+    scored AS (
+      SELECT h."recipeId" AS id,
+        COUNT(*) FILTER (WHERE h.has_item)::int AS matched_count,
+        COUNT(*) FILTER (WHERE NOT h."isOptional" AND NOT h.has_item AND NOT h.is_staple)::int AS missing_count,
+        COALESCE(array_agg(h."displayName" ORDER BY h."sortOrder") FILTER (WHERE h.has_item), '{}') AS matched,
+        COALESCE(array_agg(h."displayName" ORDER BY h."sortOrder") FILTER (WHERE NOT h."isOptional" AND NOT h.has_item AND NOT h.is_staple), '{}') AS missing
+      FROM ingredient_hits h
+      GROUP BY h."recipeId"
+    )
+    SELECT s.id, s.matched_count, s.missing_count, s.matched, s.missing, COUNT(*) OVER()::int AS total
+    FROM scored s
+    JOIN recipes r ON r.id = s.id
+    WHERE s.matched_count > 0
+      AND (${maxMissing ?? null}::int IS NULL OR s.missing_count <= ${maxMissing ?? null}::int)
+    ORDER BY s.missing_count ASC, s.matched_count DESC, r."saveCount" DESC, r."publishedAt" DESC NULLS LAST, r.id ASC
+    LIMIT ${take} OFFSET ${skip}
+  `);
+
+  const total = rows[0]?.total ?? 0;
+  const recipes = await findRecipesByIdsInOrder(rows.map((row) => row.id));
+  const matchById = new Map(rows.map((row) => [row.id, {
+    matchedCount: row.matched_count,
+    missingCount: row.missing_count,
+    matched: row.matched,
+    missing: row.missing,
+  }]));
+
+  return {
+    items: recipes.map((recipe) => ({ ...recipe, pantryMatch: matchById.get(recipe.id) })),
+    meta: { page, limit: take, total, totalPages: Math.ceil(total / take), items, includeStaples },
+  };
+}
+
+export async function pickRandomRecipe({ maxTime, categoryId, diet, exclude = [] }) {
+  const excluded = exclude.length ? exclude : null;
+  const rows = await prisma.$queryRaw(Prisma.sql`
+    SELECT r.id, COUNT(*) OVER()::int AS candidates
+    FROM recipes r
+    JOIN users u ON u.id = r."authorId"
+    WHERE ${publicRecipeWhere}
+      AND (${maxTime ?? null}::int IS NULL OR coalesce(r."totalTimeMinutes", r."cookTimeMinutes", 2147483647) <= ${maxTime ?? null}::int)
+      AND (${categoryId ?? null}::uuid IS NULL OR r."categoryId" = ${categoryId ?? null}::uuid)
+      AND (${diet ?? null}::text IS NULL
+        OR EXISTS (
+          SELECT 1 FROM recipe_tags rt JOIN tags t ON t.id = rt."tagId"
+          WHERE rt."recipeId" = r.id AND t.slug = ${diet ?? null}
+        )
+        OR EXISTS (SELECT 1 FROM categories c WHERE c.id = r."categoryId" AND c.slug = ${diet ?? null}))
+      AND (${excluded}::uuid[] IS NULL OR NOT (r.id = ANY(${excluded}::uuid[])))
+    ORDER BY random()
+    LIMIT 1
+  `);
+
+  if (!rows.length) return { recipe: null, candidates: 0 };
+  const [recipe] = await findRecipesByIdsInOrder([rows[0].id]);
+  return { recipe: recipe ?? null, candidates: rows[0].candidates };
+}

@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon.jsx';
 
 const PRIMARY_LINKS = [
   { to: '/cong-thuc', label: 'Khám phá' },
+  { to: '/tu-lanh', label: 'Tủ lạnh' },
   { to: '/thu-thach', label: 'Thử thách' },
 ];
 

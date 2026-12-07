@@ -205,6 +205,7 @@ Authentication       /auth/register, /auth/login, /auth/refresh, /auth/logout,
                      /auth/logout-all, /auth/me, /auth/change-password
 Recipes              /recipes, /recipes/suggestions, /recipes/:slug,
                      /recipes/:id/publish, /recipes/:id/view
+Recipe finder        /recipes/pantry, /recipes/random
 Search and SEO       /categories, /tags, /trending-keywords, /sitemap.xml,
                      /sitemap-:page.xml, /robots.txt
 Bookmarks            /recipes/:id/bookmark, /me/bookmarks

@@ -85,6 +85,24 @@ export const taxonomyApi = {
   deleteTag: (id, accessToken) => apiRequest(`/tags/${id}`, { method: 'DELETE', accessToken }),
 };
 
+export const recipeFinderApi = {
+  pantry: ({ items = [], staples = true, maxMissing, page = 1, limit = 12 } = {}) => {
+    const params = new URLSearchParams({ items: items.join(','), page: String(page), limit: String(limit) });
+    if (!staples) params.set('staples', 'false');
+    if (maxMissing !== undefined && maxMissing !== null) params.set('maxMissing', String(maxMissing));
+    return apiRequest(`/recipes/pantry?${params.toString()}`, { includeMeta: true });
+  },
+  random: ({ maxTime, categoryId, diet, exclude = [] } = {}) => {
+    const params = new URLSearchParams();
+    if (maxTime) params.set('maxTime', String(maxTime));
+    if (categoryId) params.set('categoryId', categoryId);
+    if (diet) params.set('diet', diet);
+    if (exclude.length) params.set('exclude', exclude.join(','));
+    const query = params.toString();
+    return apiRequest(`/recipes/random${query ? `?${query}` : ''}`, { includeMeta: true });
+  },
+};
+
 export const discoveryApi = {
   trendingKeywords: () => apiRequest('/trending-keywords'),
 };

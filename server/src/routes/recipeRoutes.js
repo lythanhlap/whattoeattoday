@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { createRecipeController, deleteRecipeController, getRecipeController, listRecipesController, publishRecipeController, recordRecipeViewController, suggestRecipesController, updateRecipeController } from '../controllers/recipeController.js';
+import { pantryRecipesController, randomRecipeController } from '../controllers/recipeFinderController.js';
 import { requireAuth } from '../middlewares/authMiddleware.js';
 import { optionalAuth } from '../middlewares/optionalAuthMiddleware.js';
 import { rateLimit } from '../middlewares/rateLimit.js';
@@ -11,6 +12,8 @@ recipeRoutes.param('id', requireUuidParam('id'));
 recipeRoutes.get('/', optionalAuth, listRecipesController);
 recipeRoutes.post('/', requireAuth, createRecipeController);
 recipeRoutes.get('/suggestions', rateLimit({ max: 120 }), suggestRecipesController);
+recipeRoutes.get('/pantry', rateLimit({ max: 60 }), pantryRecipesController);
+recipeRoutes.get('/random', rateLimit({ max: 120 }), randomRecipeController);
 recipeRoutes.post('/:id/view', optionalAuth, recordRecipeViewController);
 recipeRoutes.get('/:slug', optionalAuth, getRecipeController);
 recipeRoutes.patch('/:id', requireAuth, updateRecipeController);
