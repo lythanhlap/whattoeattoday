@@ -5,6 +5,7 @@ import { useAuth } from '../features/auth/AuthContext.jsx';
 import { communityApi } from '../services/apiClient.js';
 import { EmptyState, ErrorState, LoadingState, NotFoundState } from '../features/recipes/RecipeStates.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
+import { BadgeShelf } from '../features/profile/BadgeShelf.jsx';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { optimizedImageUrl } from '../utils/image.js';
 
@@ -113,6 +114,8 @@ export function ProfilePage() {
           ) : <p>{__translateUiText("Chưa theo dõi ai.")}</p>}
         </section>
       </div>
+
+      <BadgeShelf username={profile.username} />
 
       <section className="profile-section">
         <h2>{__translateUiText("Công thức công khai ")}<span className="count-badge">{__translateUiValue((profile._count.recipes))}</span></h2>

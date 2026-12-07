@@ -158,6 +158,10 @@ export const communityApi = {
   feed: (page, accessToken) => apiRequest(`/me/feed?page=${page}&limit=20`, { accessToken, includeMeta: true }),
   profile: (username, accessToken) => apiRequest(`/users/${encodeURIComponent(username)}`, { accessToken }),
   profileConnections: (username, relation) => apiRequest(`/users/${encodeURIComponent(username)}/${relation}`),
+  badges: (username) => apiRequest(`/users/${encodeURIComponent(username)}/badges`),
+  rating: (recipeId, accessToken) => apiRequest(`/recipes/${recipeId}/rating`, { accessToken }),
+  rate: (recipeId, stars, accessToken) => apiRequest(`/recipes/${recipeId}/rating`, { method: 'PUT', accessToken, body: JSON.stringify({ stars }) }),
+  removeRating: (recipeId, accessToken) => apiRequest(`/recipes/${recipeId}/rating`, { method: 'DELETE', accessToken }),
   updateProfile: (input, accessToken) => apiRequest('/me/profile', { method: 'PATCH', accessToken, body: JSON.stringify(input) }),
 };
 

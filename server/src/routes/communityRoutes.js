@@ -3,6 +3,7 @@ import { addBookmarkController, bulkResolveReportsController, createCollectionCo
 import { featureRecipeController, suspendUserController, warnUserController } from '../controllers/adminController.js';
 import { listReviewQueueController, reviewRecipeController } from '../controllers/reviewController.js';
 import { updateProfileController } from '../controllers/profileController.js';
+import { getRatingController, rateRecipeController, removeRatingController, userBadgesController } from '../controllers/ratingController.js';
 import { requireAuth } from '../middlewares/authMiddleware.js';
 import { optionalAuth } from '../middlewares/optionalAuthMiddleware.js';
 import { requireRoles } from '../middlewares/roleMiddleware.js';
@@ -25,6 +26,9 @@ communityRoutes.get('/recipes/:id/cooksnaps', optionalAuth, listCooksnapsControl
 communityRoutes.post('/recipes/:id/cooksnaps', requireAuth, rateLimit({ max: 30 }), createCooksnapController);
 communityRoutes.delete('/cooksnaps/:id', requireAuth, deleteCooksnapController);
 communityRoutes.patch('/cooksnaps/:id', requireAuth, updateCooksnapController);
+communityRoutes.get('/recipes/:id/rating', optionalAuth, getRatingController);
+communityRoutes.put('/recipes/:id/rating', requireAuth, rateLimit({ max: 30 }), rateRecipeController);
+communityRoutes.delete('/recipes/:id/rating', requireAuth, rateLimit({ max: 30 }), removeRatingController);
 communityRoutes.get('/recipes/:id/comments', optionalAuth, listCommentsController);
 communityRoutes.post('/recipes/:id/comments', requireAuth, rateLimit({ max: 30 }), createCommentController);
 communityRoutes.delete('/comments/:id', requireAuth, deleteCommentController);
@@ -32,6 +36,7 @@ communityRoutes.post('/users/:id/follow', requireAuth, followController);
 communityRoutes.delete('/users/:id/follow', requireAuth, unfollowController);
 communityRoutes.get('/me/feed', requireAuth, feedController);
 communityRoutes.get('/users/:username', optionalAuth, profileController);
+communityRoutes.get('/users/:username/badges', userBadgesController);
 communityRoutes.get('/users/:username/:relation', profileConnectionsController);
 communityRoutes.post('/moderation/:targetType/:id/report', requireAuth, rateLimit({ max: 30 }), createTargetReportController);
 communityRoutes.get('/moderation/reports', requireAuth, requireRoles('MODERATOR', 'ADMIN'), listReportsController);

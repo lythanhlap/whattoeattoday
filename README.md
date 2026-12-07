@@ -212,7 +212,9 @@ Bookmarks            /recipes/:id/bookmark, /me/bookmarks
 Collections          /me/collections, /collections/:id
 Cooksnaps/comments   /recipes/:id/cooksnaps, /recipes/:id/comments,
                      /cooksnaps/:id, /comments/:id
-Profiles and feed    /users/:username, /users/:id/follow, /me/feed
+Ratings              /recipes/:id/rating (GET, PUT, DELETE)
+Profiles and feed    /users/:username, /users/:username/badges,
+                     /users/:id/follow, /me/feed
 Challenges           /challenges, /challenges/:id, /challenges/:id/entries
 Moderation           /moderation/reports, /moderation/review-queue,
                      /moderation/recipes/:id/review

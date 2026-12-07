@@ -2,6 +2,7 @@ import { localizeText as __translateUiText, localizeValue as __translateUiValue 
 import { Link } from 'react-router-dom';
 import { optimizedImageUrl } from '../../utils/image.js';
 import { Icon } from '../../components/Icon.jsx';
+import { formatStars } from '../../utils/rating.js';
 
 const DIFFICULTY_LABELS = { EASY: 'Dễ làm', MEDIUM: 'Trung bình', HARD: 'Nâng cao' };
 
@@ -41,6 +42,11 @@ export function RecipeCard({ recipe }) {
         <div className="recipe-card-meta">
           <span><Icon name="clock" size={15} />{__translateUiValue((time))}</span>
           <span><Icon name="flame" size={15} />{__translateUiValue((difficulty))}</span>
+          {recipe.ratingCount > 0 && (
+            <span className="recipe-card-rating" aria-label={__translateUiValue((`${formatStars(recipe.ratingAverage)} trên 5 sao, ${recipe.ratingCount} đánh giá`))}>
+              <Icon name="star" size={15} />{formatStars(recipe.ratingAverage)}<small>({recipe.ratingCount})</small>
+            </span>
+          )}
         </div>
         <div className="recipe-card-social">
           <span><Icon name="bookmark" size={15} />{__translateUiValue((recipe.saveCount ?? 0))}{__translateUiText(" lượt lưu")}</span>

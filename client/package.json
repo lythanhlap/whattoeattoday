@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "node --test src/utils/cookTimer.test.js src/utils/cookSession.test.js src/utils/quantity.test.js src/utils/countUp.test.js src/utils/pantry.test.js"
+    "test": "node --test src/utils/cookTimer.test.js src/utils/cookSession.test.js src/utils/quantity.test.js src/utils/countUp.test.js src/utils/pantry.test.js src/utils/rating.test.js"
   },
   "dependencies": {
     "react": "^18.3.1",
