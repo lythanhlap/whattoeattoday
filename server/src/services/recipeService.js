@@ -80,6 +80,7 @@ function searchFilters({ categoryId, tags = [], diet, maxCookTime, hasCooksnap, 
 function searchOrder(sort) {
   if (sort === 'popular') return Prisma.sql`r."saveCount" DESC, r."cookSnapCount" DESC, r."publishedAt" DESC NULLS LAST, r."createdAt" DESC`;
   if (sort === 'cooksnaps') return Prisma.sql`r."cookSnapCount" DESC, r."publishedAt" DESC NULLS LAST, r."createdAt" DESC`;
+  if (sort === 'rating') return Prisma.sql`r."ratingAverage" DESC, r."ratingCount" DESC, r."publishedAt" DESC NULLS LAST, r."createdAt" DESC`;
   return Prisma.sql`title_hit DESC, ingredient_hit DESC, text_rank DESC, r."publishedAt" DESC NULLS LAST, r."createdAt" DESC, r."saveCount" DESC`;
 }
 
@@ -389,7 +390,9 @@ export async function listRecipes({ page = 1, limit = 20, q, ingredient, categor
     ? [{ saveCount: 'desc' }, { cookSnapCount: 'desc' }, { viewCount: 'desc' }, { createdAt: 'desc' }]
     : sort === 'cooksnaps'
       ? [{ cookSnapCount: 'desc' }, { createdAt: 'desc' }]
-      : { createdAt: 'desc' };
+      : sort === 'rating'
+        ? [{ ratingAverage: 'desc' }, { ratingCount: 'desc' }, { createdAt: 'desc' }]
+        : { createdAt: 'desc' };
 
   const [items, total] = await prisma.$transaction([
     prisma.recipe.findMany({ where, skip, take, orderBy, include: recipeInclude }),

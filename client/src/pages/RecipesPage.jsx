@@ -19,6 +19,7 @@ const SORT_OPTIONS = [
   { value: 'newest', label: 'Mới nhất' },
   { value: 'popular', label: 'Được lưu nhiều' },
   { value: 'cooksnaps', label: 'Nhiều ảnh đã nấu' },
+  { value: 'rating', label: 'Đánh giá cao' },
 ];
 
 const SUGGESTION_ICONS = { RECIPE: 'utc', TAG: 'leaf', CATEGORY: 'book' };

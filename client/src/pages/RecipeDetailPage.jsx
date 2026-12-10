@@ -2,6 +2,8 @@ import { getIntlLocale, localizeText as __translateUiText, localizeValue as __tr
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
+import { RecipeRating } from '../features/recipes/RecipeRating.jsx';
+import { formatStars } from '../utils/rating.js';
 import { communityApi, recipeApi, uploadImageToCloudinary } from '../services/apiClient.js';
 import { ErrorState, LoadingState, NotFoundState } from '../features/recipes/RecipeStates.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
@@ -78,6 +80,7 @@ export function RecipeDetailPage() {
   const { user, accessToken } = useAuth();
   const [state, setState] = useState({ status: 'loading', recipe: null, error: null });
   const [saved, setSaved] = useState(false);
+  const [ratingSummary, setRatingSummary] = useState(null);
   const [bookmarking, setBookmarking] = useState(false);
   const [collections, setCollections] = useState([]);
   const [collectionId, setCollectionId] = useState('');
@@ -232,6 +235,10 @@ export function RecipeDetailPage() {
   const isAuthor = user?.id === recipe.authorId;
   const canEdit = isAuthor || ['EDITOR', 'ADMIN'].includes(user?.role);
   // Saving, cooksnaps, comments and reports only apply to published public recipes (BUSINESS_REQUIREMENTS §13–§15).
+  // The rating widget reports fresh numbers after a vote; ignore any left over from a previous recipe.
+  const liveRating = ratingSummary?.recipeId === recipe.id
+    ? ratingSummary
+    : { average: recipe.ratingAverage ?? 0, count: recipe.ratingCount ?? 0 };
   const isCommunityOpen = recipe.status === 'PUBLISHED' && recipe.visibility === 'PUBLIC' && !recipe.hiddenAt && !recipe.deletedAt;
   const replyCount = comments.reduce((total, comment) => total + (comment.replies?.length || 0), 0);
 
@@ -509,6 +516,13 @@ export function RecipeDetailPage() {
         <div><Icon name="users" size={19} /><span><strong>{__translateUiValue((recipe.servings ?? '—'))}</strong><small>{__translateUiText("khẩu phần")}</small></span></div>
         <div><Icon name="chef" size={19} /><span><strong>{__translateUiValue((DIFFICULTY_LABELS[recipe.difficulty] || 'Dễ'))}</strong><small>{__translateUiText("độ khó")}</small></span></div>
         <div><Icon name="heart" size={19} /><span><strong>{__translateUiValue((recipe.saveCount ?? 0))}</strong><small>{__translateUiText("lượt lưu")}</small></span></div>
+        <div>
+          <Icon name="star" size={19} />
+          <span>
+            <strong>{liveRating.count ? formatStars(liveRating.average) : '—'}</strong>
+            <small>{__translateUiValue((`${liveRating.count} đánh giá`))}</small>
+          </span>
+        </div>
       </div>
 
       <StartCookingBanner recipe={recipe} servings={servings} />
@@ -598,6 +612,8 @@ export function RecipeDetailPage() {
 
       {isCommunityOpen ? (
         <>
+      <RecipeRating recipeId={recipe.id} authorId={recipe.author?.id} onSummary={setRatingSummary} />
+
       <section className="cooksnap-section" id="chia-se-anh" tabIndex={-1}>
         <div className="section-heading">
           <div>
@@ -712,6 +728,7 @@ export function RecipeDetailPage() {
             <>
               <label>{__translateUiText("Lý do")}<select value={reportReason} onChange={(event) => setReportReason(event.target.value)} aria-label={__translateUiText("Lý do báo cáo")}>{REPORT_REASONS.map((reason) => <option key={reason.value} value={reason.value}>{__translateUiValue((reason.label))}</option>)}</select></label>
               <label>{__translateUiText("Mô tả thêm")}<textarea rows="2" maxLength="1000" value={reportDescription} onChange={(event) => setReportDescription(event.target.value)} /></label>
+              <p className="report-rules-note">{__translateUiText("Xem")} <Link to="/quy-tac-cong-dong">{__translateUiText("quy tắc cộng đồng")}</Link> {__translateUiText("để biết nội dung nào bị coi là vi phạm.")}</p>
               <button className="secondary-button" type="button" onClick={report}>{__translateUiText("Gửi báo cáo")}</button>
             </>
           )}

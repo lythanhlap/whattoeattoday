@@ -82,7 +82,7 @@ export function validateRecipeQuery(query) {
   const tags = query.tags ? String(query.tags).split(',').map((tag) => tag.trim()).filter(Boolean) : undefined;
   const hasCooksnap = query.hasCooksnap === undefined ? false : query.hasCooksnap === 'true';
   const featured = query.featured === 'true';
-  const allowedSorts = new Set(['newest', 'popular', 'cooksnaps']);
+  const allowedSorts = new Set(['newest', 'popular', 'cooksnaps', 'rating']);
   const allowedDiets = new Set(['mon-chay', 'thuan-chay', 'eat-clean', 'khong-gluten', 'khong-sua']);
   const allowedStatuses = new Set(['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'ARCHIVED']);
   const allowedVisibilities = new Set(['PUBLIC', 'PRIVATE', 'UNLISTED']);

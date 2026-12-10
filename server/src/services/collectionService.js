@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { isAvailable } from './bookmarkService.js';
 
 function conflict() { const error = new Error('Collection name already exists'); error.code = 'COLLECTION_CONFLICT'; error.statusCode = 409; return error; }
 function notFound() { const error = new Error('Collection not found'); error.code = 'COLLECTION_NOT_FOUND'; error.statusCode = 404; return error; }
@@ -51,7 +52,7 @@ export async function getCollection(id, userId, userRole) {
   });
   if (!base) throw notFound();
   const canViewAll = isAdmin || base.ownerId === userId;
-  return prisma.collection.findUnique({
+  const collection = await prisma.collection.findUnique({
     where: { id },
     include: {
       owner: { select: { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true } } } },
@@ -59,10 +60,19 @@ export async function getCollection(id, userId, userRole) {
       bookmarks: {
         orderBy: { createdAt: 'desc' },
         where: canViewAll ? undefined : { recipe: publicRecipeWhere },
-        include: { recipe: { include: { category: true, author: { select: { id: true, username: true, status: true, profile: { select: { displayName: true } } } } } } },
+        include: { recipe: { include: { category: true, author: { select: { id: true, username: true, status: true, deletedAt: true, profile: { select: { displayName: true } } } } } } },
       },
     },
   });
+  return {
+    ...collection,
+    bookmarks: collection.bookmarks.map(({ recipe, ...bookmark }) => {
+      const available = isAvailable(recipe);
+      const author = { ...recipe.author };
+      delete author.deletedAt;
+      return { ...bookmark, recipe: { ...recipe, author, available } };
+    }),
+  };
 }
 
 export async function createCollection(ownerId, input) {

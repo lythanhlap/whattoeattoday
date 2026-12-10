@@ -12,13 +12,14 @@ const recipeSelect = {
   author: { select: { status: true, deletedAt: true } },
 };
 
-function isAvailable(recipe) {
+// Saved recipes stay saved when they go away; the UI shows them as unavailable.
+export function isAvailable(recipe) {
   return recipe.status === 'PUBLISHED'
     && recipe.visibility === 'PUBLIC'
     && !recipe.hiddenAt
     && !recipe.deletedAt
-    && recipe.author.status === 'ACTIVE'
-    && !recipe.author.deletedAt;
+    && recipe.author?.status === 'ACTIVE'
+    && !recipe.author?.deletedAt;
 }
 
 export async function listBookmarks(userId) {
