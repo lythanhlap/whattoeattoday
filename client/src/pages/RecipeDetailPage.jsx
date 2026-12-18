@@ -431,7 +431,7 @@ export function RecipeDetailPage() {
   return (
     <article className="recipe-detail">
       <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link to="/">{__translateUiText("Trang chủ")}</Link>
+        <Link to="/trang-chu">{__translateUiText("Trang chủ")}</Link>
         <Icon name="chevron-right" size={13} />
         <Link to="/cong-thuc">{__translateUiText("Công thức")}</Link>
         {recipe.category && <><Icon name="chevron-right" size={13} /><Link to={`/cong-thuc?categoryId=${recipe.category.id}`}>{__translateUiValue((recipe.category.name))}</Link></>}
