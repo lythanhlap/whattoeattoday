@@ -25,9 +25,9 @@ export function StartCookingBanner({ recipe, servings }) {
         <h2 id="cook-start-title">{__translateUiText("Sẵn sàng vào bếp?")}</h2>
         <p>{__translateUiText("Từng bước một, kèm đồng hồ và nguyên liệu ngay bên cạnh.")}</p>
         <ul className="cook-start-meta">
-          <li><Icon name="utensils" size={14} />{__translateUiValue(steps.length)} {__translateUiText("bước")}</li>
-          {minutes ? <li><Icon name="clock" size={14} />{__translateUiValue(minutes)} {__translateUiText("phút")}</li> : null}
-          {servingCount ? <li><Icon name="users" size={14} />{__translateUiValue(servingCount)} {__translateUiText("phần")}</li> : null}
+          <li><Icon name="utensils" size={14} />{__translateUiValue((`${steps.length} bước`))}</li>
+          {minutes ? <li><Icon name="clock" size={14} />{__translateUiValue((`${minutes} phút`))}</li> : null}
+          {servingCount ? <li><Icon name="users" size={14} />{__translateUiValue((`${servingCount} phần`))}</li> : null}
         </ul>
       </div>
       <Link className="cook-start-button button-link" to={`/cong-thuc/${recipe.slug}/nau`} state={linkState}>

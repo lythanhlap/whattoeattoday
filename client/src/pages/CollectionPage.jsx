@@ -6,6 +6,7 @@ import { communityApi } from '../services/apiClient.js';
 import { EmptyState, ErrorState, LoadingState, NotFoundState } from '../features/recipes/RecipeStates.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { Icon } from '../components/Icon.jsx';
+import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { optimizedImageUrl } from '../utils/image.js';
 
 function UnavailableRecipe({ recipe }) {
@@ -28,6 +29,11 @@ export function CollectionPage() {
   const [state, setState] = useState({ status: 'loading', collection: null, error: null });
   const load = useCallback(async () => { setState({ status: 'loading', collection: null, error: null }); try { const result = await communityApi.getCollection(id, accessToken); setState({ status: 'success', collection: result.collection, error: null }); } catch (error) { setState({ status: error.code === 'COLLECTION_NOT_FOUND' ? 'not-found' : 'error', collection: null, error }); } }, [accessToken, id]);
   useEffect(() => { load(); }, [load]);
+  useDocumentMeta({
+    title: state.collection ? `${state.collection.name} | Bếp Nhà` : 'Bộ sưu tập | Bếp Nhà',
+    description: state.collection?.description || undefined,
+    noindex: state.status !== 'success' || state.collection?.visibility !== 'PUBLIC',
+  });
   if (state.status === 'loading') return <LoadingState label="Đang tải bộ sưu tập..." />;
   if (state.status === 'not-found') return <NotFoundState />;
   if (state.status === 'error') return <ErrorState error={state.error} onRetry={load} />;
@@ -43,7 +49,7 @@ export function CollectionPage() {
       <p className="lead">{__translateUiValue((collection.description || `Các món ăn được lưu bởi ${collection.owner?.profile?.displayName || collection.owner?.username}.`))}</p>
       {collection.bookmarks.length ? <div className="recipe-grid">{collection.bookmarks.map((bookmark) => (bookmark.recipe.available === false
         ? <UnavailableRecipe key={`${bookmark.userId}-${bookmark.recipeId}`} recipe={bookmark.recipe} />
-        : <RecipeCard key={`${bookmark.userId}-${bookmark.recipeId}`} recipe={bookmark.recipe} />))}</div> : <EmptyState title={__translateUiText("Bộ sưu tập chưa có recipe")}><p>{__translateUiText("Hãy lưu một công thức vào bộ sưu tập này.")}</p></EmptyState>}
+        : <RecipeCard key={`${bookmark.userId}-${bookmark.recipeId}`} recipe={bookmark.recipe} />))}</div> : <EmptyState title={__translateUiText("Bộ sưu tập chưa có công thức")}><p>{__translateUiText("Hãy lưu một công thức vào bộ sưu tập này.")}</p></EmptyState>}
     </section>
   );
 }

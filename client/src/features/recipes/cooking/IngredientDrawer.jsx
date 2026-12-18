@@ -63,7 +63,7 @@ export function IngredientDrawer({ open, onClose, recipe, servings, servingFacto
             <p className="cook-start-eyebrow"><Icon name="utensils" size={14} />{__translateUiText("Trong bếp")}</p>
             <h2 id="cook-drawer-title" tabIndex={-1} ref={headingRef}>{__translateUiText("Nguyên liệu & mẹo")}</h2>
             {(servings || recipe?.servings) ? (
-              <p>{__translateUiValue(servings || recipe.servings)} {__translateUiText("phần")}</p>
+              <p>{__translateUiValue((`${servings || recipe.servings} phần`))}</p>
             ) : null}
           </div>
           <button className="cook-icon-button" type="button" onClick={onClose} aria-label={__translateUiText("Đóng")}>

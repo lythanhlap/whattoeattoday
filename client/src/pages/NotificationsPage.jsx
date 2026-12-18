@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { notificationApi } from '../services/apiClient.js';
 import { EmptyState, ErrorState, SkeletonGrid } from '../features/recipes/RecipeStates.jsx';
 import { useAuth } from '../features/auth/AuthContext.jsx';
+import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { Icon } from '../components/Icon.jsx';
 
 const TYPE_ICONS = {
@@ -41,6 +42,8 @@ function NotificationBody({ item }) {
 export function NotificationsPage() {
   const { accessToken } = useAuth();
   const [state, setState] = useState({ status: 'loading', items: [], meta: null, error: null });
+
+  useDocumentMeta({ title: 'Thông báo | Bếp Nhà', noindex: true });
 
   const load = useCallback(async () => {
     try {

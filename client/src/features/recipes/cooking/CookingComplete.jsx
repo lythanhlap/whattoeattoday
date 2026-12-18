@@ -1,4 +1,4 @@
-import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../../../lib/locale.js';
+import { localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue } from '../../../lib/locale.js';
 import { Icon } from '../../../components/Icon.jsx';
 import { formatElapsed } from '../../../utils/cookTimer.js';
 
@@ -16,14 +16,14 @@ export function CookingComplete({
   const elapsedLabel = elapsed.hours > 0
     ? (
       <>
-        <strong>{__translateUiValue(elapsed.hours)}</strong>{__translateUiText(" giờ ")}
-        <strong>{__translateUiValue(elapsed.minutes)}</strong>{__translateUiText(" phút")}
+        <strong>{__translateUiValue(elapsed.hours)}</strong> {localizeUnit(elapsed.hours, 'giờ')}{' '}
+        <strong>{__translateUiValue(elapsed.minutes)}</strong> {localizeUnit(elapsed.minutes, 'phút')}
       </>
     )
     : elapsed.minutes > 0
       ? (
         <>
-          <strong>{__translateUiValue(elapsed.minutes)}</strong>{__translateUiText(" phút")}
+          <strong>{__translateUiValue(elapsed.minutes)}</strong> {localizeUnit(elapsed.minutes, 'phút')}
         </>
       )
       : __translateUiText("Vừa xong");
@@ -62,7 +62,7 @@ export function CookingComplete({
           <div>
             <span aria-hidden="true"><Icon name="utensils" size={18} /></span>
             <strong>{__translateUiValue(completedCount || totalSteps)}/{__translateUiValue(totalSteps)}</strong>
-            <small>{__translateUiText("bước hoàn thành")}</small>
+            <small>{localizeUnit(totalSteps, 'bước hoàn thành')}</small>
           </div>
         </div>
 

@@ -36,7 +36,7 @@ export function TimerLauncher({ step, onStart }) {
         {presetMinutes ? (
           <button className="cook-preset-button" type="button" onClick={() => onStart(presetMinutes * 60)}>
             <Icon name="play" size={16} />
-            {__translateUiText("Hẹn giờ")} {__translateUiValue(presetMinutes)} {__translateUiText("phút")}
+            {__translateUiText("Hẹn giờ")} {__translateUiValue((`${presetMinutes} phút`))}
           </button>
         ) : null}
         <button

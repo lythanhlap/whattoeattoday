@@ -6,6 +6,7 @@ import { useAuth } from '../features/auth/AuthContext.jsx';
 import { EmptyState, ErrorState, LoadingState } from '../features/recipes/RecipeStates.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { optimizedImageUrl } from '../utils/image.js';
+import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { Icon } from '../components/Icon.jsx';
 
 const STATUS_LABELS = {
@@ -35,6 +36,12 @@ export function AccountPage() {
   const [collectionEdit, setCollectionEdit] = useState(null);
   const [collectionCoverState, setCollectionCoverState] = useState({ status: 'idle', error: null });
   const [listError, setListError] = useState(null);
+
+  useDocumentMeta({
+    title: 'Tài khoản của bạn | Bếp Nhà',
+    description: 'Quản lý hồ sơ, mật khẩu, công thức và bộ sưu tập cá nhân.',
+    noindex: true,
+  });
 
   const load = useCallback(async () => {
     if (!accessToken) return;
@@ -162,8 +169,8 @@ export function AccountPage() {
       </div>
 
       <div className="account-summary">
-        <div><span className="summary-label">Username</span><strong>@{__translateUiValue((user?.username))}</strong></div>
-        <div><span className="summary-label">Email</span><strong>{__translateUiValue((user?.email))}</strong></div>
+        <div><span className="summary-label">{__translateUiText("Username")}</span><strong>@{__translateUiValue((user?.username))}</strong></div>
+        <div><span className="summary-label">{__translateUiText("Email")}</span><strong>{__translateUiValue((user?.email))}</strong></div>
         <div><span className="summary-label">{__translateUiText("Vai trò")}</span><strong>{__translateUiValue((ROLE_LABELS[user?.role] || 'Thành viên'))}</strong></div>
         <div><span className="summary-label">{__translateUiText("Công thức")}</span><strong>{__translateUiValue((recipes.length))}</strong></div>
         <div><span className="summary-label">{__translateUiText("Đã lưu")}</span><strong>{__translateUiValue((bookmarks.length))}</strong></div>
@@ -253,7 +260,7 @@ export function AccountPage() {
                           )}
                           <Link to={`/bo-suu-tap/${collection.id}`}>{__translateUiValue((collection.name))}</Link>
                           <span>
-                            {__translateUiValue((collection._count?.bookmarks || 0))}{__translateUiText(" món · ")}{__translateUiValue((collection.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư'))}{__translateUiValue((' '))}
+                            {__translateUiValue((`${collection._count?.bookmarks || 0} món`))}{' · '}{__translateUiValue((collection.visibility === 'PUBLIC' ? 'Công khai' : 'Riêng tư'))}{' '}
                             <button className="text-button" type="button" onClick={() => renameCollection(collection)}>{__translateUiText("Sửa")}</button>
                             <button className="text-button" type="button" onClick={() => toggleCollectionVisibility(collection)}>
                               {__translateUiValue((collection.visibility === 'PUBLIC' ? 'Chuyển riêng tư' : 'Chuyển công khai'))}
@@ -320,7 +327,7 @@ function ProfilePanel({ user, accessToken, updateUser }) {
           {status.fieldErrors?.displayName && <span className="field-error">{__translateUiValue((status.fieldErrors.displayName))}</span>}
         </label>
         <label>
-          Username
+          {__translateUiText("Username")}
           <input required minLength="3" maxLength="30" pattern="[a-zA-Z0-9._]{3,30}" value={values.username} onChange={(event) => update('username', event.target.value)} />
           <span className="field-hint">{__translateUiText("3–30 ký tự, chỉ gồm chữ, số, dấu chấm hoặc gạch dưới.")}</span>
           {status.fieldErrors?.username && <span className="field-error">{__translateUiValue((status.fieldErrors.username))}</span>}

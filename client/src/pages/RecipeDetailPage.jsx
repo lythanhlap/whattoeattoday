@@ -1,4 +1,4 @@
-import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
+import { getIntlLocale, localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
@@ -244,7 +244,7 @@ export function RecipeDetailPage() {
 
   const shareRecipe = async () => {
     const url = window.location.href;
-    const shareData = { title: recipe.title, text: recipe.description || 'Công thức từ Bếp Nhà', url };
+    const shareData = { title: recipe.title, text: recipe.description || __translateUiText('Công thức từ Bếp Nhà'), url };
     try {
       if (navigator.share) await navigator.share(shareData);
       else {
@@ -430,7 +430,7 @@ export function RecipeDetailPage() {
 
   return (
     <article className="recipe-detail">
-      <nav className="breadcrumb" aria-label="Breadcrumb">
+      <nav className="breadcrumb" aria-label={__translateUiText("Đường dẫn")}>
         <Link to="/">{__translateUiText("Trang chủ")}</Link>
         <Icon name="chevron-right" size={13} />
         <Link to="/cong-thuc">{__translateUiText("Công thức")}</Link>
@@ -460,7 +460,8 @@ export function RecipeDetailPage() {
               <Link className="detail-author-name" to={`/nguoi-dung/${recipe.author?.username}`}>{__translateUiValue((displayName(recipe.author)))}</Link>
               <span>
                 {__translateUiValue((recipe.publishedAt ? `Đăng ${formatDate(recipe.publishedAt)}` : 'Chưa xuất bản'))}
-                {__translateUiValue((' · '))}{__translateUiValue((recipe.viewCount ?? 0))}{__translateUiText(" lượt xem\n              ")}</span>
+                {' · '}{__translateUiValue((`${recipe.viewCount ?? 0} lượt xem`))}
+              </span>
             </div>
           </div>
 
@@ -484,7 +485,7 @@ export function RecipeDetailPage() {
           <button className="secondary-button" type="button" onClick={shareRecipe}>
             <Icon name="external" size={16} />{__translateUiText("Chia sẻ\n          ")}</button>
           <button className="secondary-button" type="button" onClick={() => window.print()}>
-            <Icon name="book" size={16} />In
+            <Icon name="book" size={16} />{__translateUiText("In")}
           </button>
           {isCommunityOpen && accessToken && collections.length > 0 && (
             <select className="collection-select" value={collectionId} onChange={(event) => changeCollection(event.target.value)} aria-label={__translateUiText("Bộ sưu tập lưu công thức")}>
@@ -513,9 +514,9 @@ export function RecipeDetailPage() {
         <div><Icon name="clock" size={19} /><span><strong>{__translateUiValue((recipe.prepTimeMinutes ?? '—'))}</strong><small>{__translateUiText("phút chuẩn bị")}</small></span></div>
         <div><Icon name="flame" size={19} /><span><strong>{__translateUiValue((recipe.cookTimeMinutes ?? '—'))}</strong><small>{__translateUiText("phút nấu")}</small></span></div>
         <div><Icon name="clock" size={19} /><span><strong>{__translateUiValue((recipe.totalTimeMinutes ?? '—'))}</strong><small>{__translateUiText("phút tổng")}</small></span></div>
-        <div><Icon name="users" size={19} /><span><strong>{__translateUiValue((recipe.servings ?? '—'))}</strong><small>{__translateUiText("khẩu phần")}</small></span></div>
+        <div><Icon name="users" size={19} /><span><strong>{__translateUiValue((recipe.servings ?? '—'))}</strong><small>{localizeUnit(recipe.servings, 'khẩu phần')}</small></span></div>
         <div><Icon name="chef" size={19} /><span><strong>{__translateUiValue((DIFFICULTY_LABELS[recipe.difficulty] || 'Dễ'))}</strong><small>{__translateUiText("độ khó")}</small></span></div>
-        <div><Icon name="heart" size={19} /><span><strong>{__translateUiValue((recipe.saveCount ?? 0))}</strong><small>{__translateUiText("lượt lưu")}</small></span></div>
+        <div><Icon name="heart" size={19} /><span><strong>{__translateUiValue((recipe.saveCount ?? 0))}</strong><small>{localizeUnit(recipe.saveCount ?? 0, 'lượt lưu')}</small></span></div>
         <div>
           <Icon name="star" size={19} />
           <span>
@@ -554,7 +555,7 @@ export function RecipeDetailPage() {
             <h2>{__translateUiText("Nguyên liệu")}</h2>
             <div className="serving-control">
               <button className="icon-button" type="button" aria-label={__translateUiText("Giảm khẩu phần")} onClick={() => setServings((current) => Math.max(1, current - 1))}>{__translateUiText("−")}</button>
-              <span>{__translateUiValue((servings))}{__translateUiText(" phần")}</span>
+              <span>{__translateUiValue((`${servings} phần`))}</span>
               <button className="icon-button" type="button" aria-label={__translateUiText("Tăng khẩu phần")} onClick={() => setServings((current) => current + 1)}>+</button>
               {recipe.servings && servings !== recipe.servings && <button className="text-button" type="button" onClick={() => setServings(recipe.servings)}>{__translateUiText("Đặt lại")}</button>}
             </div>
@@ -586,7 +587,7 @@ export function RecipeDetailPage() {
                 <span className="step-number">{__translateUiValue((step.stepNumber))}</span>
                 <div>
                   <p>{__translateUiValue((step.instruction))}</p>
-                  {step.durationMinutes != null && <small><Icon name="clock" size={14} />{__translateUiValue((step.durationMinutes))}{__translateUiText(" phút")}</small>}
+                  {step.durationMinutes != null && <small><Icon name="clock" size={14} />{__translateUiValue((`${step.durationMinutes} phút`))}</small>}
                 </div>
               </li>
             ))}

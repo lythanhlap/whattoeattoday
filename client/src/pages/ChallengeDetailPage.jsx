@@ -243,7 +243,7 @@ export function ChallengeDetailPage() {
       </section>
 
       <section className="challenge-entries">
-        <h2>{__translateUiText("Công thức tham gia (")}{__translateUiValue((challenge.entryCount))})</h2>
+        <h2>{__translateUiText("Công thức tham gia")} ({__translateUiValue((challenge.entryCount))})</h2>
         {challenge.entries.length === 0 ? (
           <EmptyState title={__translateUiText("Chưa có công thức tham gia")}>
             <p>{__translateUiText("Hãy là người đầu tiên tham gia thử thách này.")}</p>

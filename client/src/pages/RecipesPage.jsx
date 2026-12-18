@@ -1,4 +1,4 @@
-import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
+import { localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { discoveryApi, recipeApi, taxonomyApi } from '../services/apiClient.js';
@@ -311,7 +311,7 @@ export function RecipesPage() {
       {state.status === 'success' && state.items.length > 0 && (
         <div className="results-heading">
           <p>
-            <strong>{__translateUiValue((state.meta?.total ?? state.items.length))}</strong>{__translateUiText(" công thức\n            ")}{query && <>{__translateUiText(" cho “")}{__translateUiValue((query))}{__translateUiText("”")}</>}
+            <strong>{__translateUiValue((state.meta?.total ?? state.items.length))}</strong>{' '}{localizeUnit(state.meta?.total ?? state.items.length, 'công thức')}{query && <>{__translateUiText(" cho “")}{__translateUiValue((query))}{__translateUiText("”")}</>}
           </p>
           <label className="sort-inline">
             <span>{__translateUiText("Sắp xếp")}</span>
@@ -347,10 +347,10 @@ export function RecipesPage() {
           </div>
           <div className="pagination" aria-label={__translateUiText("Phân trang")}>
             <button className="secondary-button" type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)}>
-              <Icon name="chevron-right" size={16} className="flip-x" />{__translateUiText("Trang trước\n            ")}</button>
-            <span>Trang {__translateUiValue((state.meta?.page || page))} / {__translateUiValue((state.meta?.totalPages || 1))}</span>
+              <Icon name="chevron-right" size={16} className="flip-x" />{__translateUiText("Trang trước")}</button>
+            <span>{__translateUiText("Trang")} {__translateUiValue((state.meta?.page || page))} / {__translateUiValue((state.meta?.totalPages || 1))}</span>
             <button className="secondary-button" type="button" disabled={page >= (state.meta?.totalPages || 1)} onClick={() => goToPage(page + 1)}>
-              Trang sau<Icon name="chevron-right" size={16} />
+              {__translateUiText("Trang sau")}<Icon name="chevron-right" size={16} />
             </button>
           </div>
         </>

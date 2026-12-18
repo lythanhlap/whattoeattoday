@@ -21,6 +21,7 @@ import { ChallengeDetailPage } from '../pages/ChallengeDetailPage.jsx';
 import { EditorPage } from '../pages/EditorPage.jsx';
 import { PantryPage } from '../pages/PantryPage.jsx';
 import { CommunityRulesPage } from '../pages/CommunityRulesPage.jsx';
+import { LandingPage } from '../pages/LandingPage.jsx';
 
 export function AppRoutes() {
   return (
@@ -33,6 +34,7 @@ export function AppRoutes() {
         <Route path="/bo-suu-tap/:id" element={<CollectionPage />} />
         <Route path="/tu-lanh" element={<PantryPage />} />
         <Route path="/quy-tac-cong-dong" element={<CommunityRulesPage />} />
+        <Route path="/gioi-thieu" element={<LandingPage />} />
         <Route path="/thu-thach" element={<ChallengesPage />} />
         <Route path="/thu-thach/:id" element={<ChallengeDetailPage />} />
         <Route path="/nguoi-dung/:username" element={<ProfilePage />} />

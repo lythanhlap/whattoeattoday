@@ -87,7 +87,7 @@ export function AppLayout() {
               <NavLink key={link.to} to={link.to} className={navClass}>{__translateUiValue((link.label))}</NavLink>
             ))}
             {!isLoading && isAuthenticated && (
-              <NavLink to="/feed" className={navClass}>Feed</NavLink>
+              <NavLink to="/feed" className={navClass}>{__translateUiText("Feed")}</NavLink>
             )}
           </nav>
 
@@ -107,7 +107,7 @@ export function AppLayout() {
             {!isLoading && !isAuthenticated && (
               <>
                 <Link className="text-link header-signin" to="/dang-nhap">{__translateUiText("Đăng nhập")}</Link>
-                <Link className="primary-button header-cta" to="/dang-ky">Tham gia</Link>
+                <Link className="primary-button header-cta" to="/dang-ky">{__translateUiText("Tham gia")}</Link>
               </>
             )}
 
@@ -178,7 +178,7 @@ export function AppLayout() {
             {PRIMARY_LINKS.map((link) => (
               <NavLink key={link.to} to={link.to} className={navClass}>{__translateUiValue((link.label))}</NavLink>
             ))}
-            {isAuthenticated && <NavLink to="/feed" className={navClass}>Feed</NavLink>}
+            {isAuthenticated && <NavLink to="/feed" className={navClass}>{__translateUiText("Feed")}</NavLink>}
             {isAuthenticated && <NavLink to="/thong-bao" className={navClass}>{__translateUiText("Thông báo")}</NavLink>}
             {isAuthenticated && <NavLink to="/cong-thuc-moi" className={navClass}>{__translateUiText("Viết công thức")}</NavLink>}
             {isAuthenticated && <NavLink to="/tai-khoan" className={navClass}>{__translateUiText("Tài khoản")}</NavLink>}
@@ -188,7 +188,7 @@ export function AppLayout() {
             {!isLoading && !isAuthenticated && (
               <div className="mobile-nav-auth">
                 <Link className="secondary-button button-link" to="/dang-nhap">{__translateUiText("Đăng nhập")}</Link>
-                <Link className="primary-button button-link" to="/dang-ky">Tham gia</Link>
+                <Link className="primary-button button-link" to="/dang-ky">{__translateUiText("Tham gia")}</Link>
               </div>
             )}
             {isAuthenticated && (
@@ -231,6 +231,7 @@ export function AppLayout() {
           </div>
           <div className="footer-column">
             <h2>{__translateUiText("Về Bếp Nhà")}</h2>
+            <Link to="/gioi-thieu">{__translateUiText("Giới thiệu")}</Link>
             <Link to="/quy-tac-cong-dong">{__translateUiText("Quy tắc cộng đồng")}</Link>
             <p className="footer-note">{__translateUiText("Nội dung do cộng đồng đóng góp. Hãy tôn trọng bản quyền và ghi rõ nguồn ảnh.")}</p>
           </div>

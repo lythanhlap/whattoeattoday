@@ -1,4 +1,4 @@
-import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
+import { getIntlLocale, localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue } from '../lib/locale.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
@@ -130,7 +130,7 @@ function BannerCard({ banner }) {
       <span className="banner-copy">
         <strong>{__translateUiValue((banner.title))}</strong>
         {banner.subtitle && <span>{__translateUiValue((banner.subtitle))}</span>}
-        {banner.linkUrl && <span className="banner-more">Xem ngay<Icon name="arrow-right" size={15} /></span>}
+        {banner.linkUrl && <span className="banner-more">{__translateUiText("Xem ngay")}<Icon name="arrow-right" size={15} /></span>}
       </span>
     </>
   );
@@ -265,9 +265,9 @@ export function HomePage() {
           </div>
 
           <dl className="hero-stats">
-            <CountUpStat label={__translateUiText("Công thức")} value={latest.meta?.total ?? '—'} />
-            <CountUpStat label={__translateUiText("Thử thách")} value={challenges.meta?.total ?? '—'} />
-            <CountUpStat label={__translateUiText("Món chay")} value={vegetarian.meta?.total ?? '—'} />
+            <CountUpStat label={localizeUnit(latest.meta?.total, 'Công thức')} value={latest.meta?.total ?? '—'} />
+            <CountUpStat label={localizeUnit(challenges.meta?.total, 'Thử thách')} value={challenges.meta?.total ?? '—'} />
+            <CountUpStat label={localizeUnit(vegetarian.meta?.total, 'Món chay')} value={vegetarian.meta?.total ?? '—'} />
           </dl>
         </div>
 
@@ -397,7 +397,7 @@ export function HomePage() {
                   <p>{__translateUiValue((challenge.description || 'Gửi công thức public của bạn để tham gia.'))}</p>
                   <div className="challenge-meta">
                     <span><Icon name="calendar" size={15} />{__translateUiValue((formatDate(challenge.endsAt)))}</span>
-                    <span><Icon name="users" size={15} />{__translateUiValue((challenge.entryCount))}{__translateUiText(" bài dự thi")}</span>
+                    <span><Icon name="users" size={15} />{__translateUiValue((`${challenge.entryCount} bài dự thi`))}</span>
                   </div>
                 </div>
               </article>

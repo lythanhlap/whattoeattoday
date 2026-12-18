@@ -3,11 +3,17 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AuthFormMessage } from '../features/auth/AuthFormMessage.jsx';
 import { useAuth } from '../features/auth/AuthContext.jsx';
+import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 
 const initialForm = { email: '', username: '', password: '', displayName: '' };
 
 export function RegisterPage() {
   const { isAuthenticated, signUp } = useAuth();
+  useDocumentMeta({
+    title: 'Tạo tài khoản | Bếp Nhà',
+    description: 'Tham gia cộng đồng, lưu công thức yêu thích và chia sẻ món ăn do chính bạn thực hiện.',
+    noindex: true,
+  });
   const navigate = useNavigate();
   const [form, setForm] = useState(initialForm);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -64,12 +70,12 @@ export function RegisterPage() {
           {fieldErrors.displayName && <span className="field-error">{__translateUiValue((fieldErrors.displayName))}</span>}
         </label>
         <label>
-          Username
+          {__translateUiText("Username")}
           <input name="username" value={form.username} onChange={updateField} autoComplete="username" />
           {fieldErrors.username && <span className="field-error">{__translateUiValue((fieldErrors.username))}</span>}
         </label>
         <label>
-          Email
+          {__translateUiText("Email")}
           <input name="email" type="email" value={form.email} onChange={updateField} autoComplete="email" />
           {fieldErrors.email && <span className="field-error">{__translateUiValue((fieldErrors.email))}</span>}
         </label>

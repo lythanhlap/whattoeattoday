@@ -6,9 +6,14 @@ import { useAuth } from '../features/auth/AuthContext.jsx';
 import { recipeApi, taxonomyApi } from '../services/apiClient.js';
 import { RecipeForm } from '../features/recipes/RecipeForm.jsx';
 import { ErrorState, LoadingState, NotFoundState } from '../features/recipes/RecipeStates.jsx';
+import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 
 export function RecipeFormPage({ mode }) {
   const editing = mode === 'edit'; const { slug } = useParams(); const { accessToken } = useAuth(); const navigate = useNavigate();
+  useDocumentMeta({
+    title: editing ? 'Hoàn thiện công thức | Bếp Nhà' : 'Viết công thức mới | Bếp Nhà',
+    noindex: true,
+  });
   const [state, setState] = useState({ status: editing ? 'loading' : 'ready', recipe: null, error: null, submitting: false, categories: [], tags: [] });
   const load = useCallback(async () => { if (!editing) return; try { const result = await recipeApi.getBySlug(slug, accessToken); setState((current) => ({ ...current, status: 'ready', recipe: result.recipe })); } catch (error) { setState({ status: error.code === 'RECIPE_NOT_FOUND' ? 'not-found' : 'error', recipe: null, error, submitting: false }); } }, [accessToken, editing, slug]);
   useEffect(() => { load(); taxonomyApi.categories().then((categories) => setState((current) => ({ ...current, categories }))).catch(() => {}); taxonomyApi.tags().then((tags) => setState((current) => ({ ...current, tags }))).catch(() => {}); }, [load]);

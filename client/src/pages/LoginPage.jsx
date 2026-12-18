@@ -3,9 +3,15 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthFormMessage } from '../features/auth/AuthFormMessage.jsx';
 import { useAuth } from '../features/auth/AuthContext.jsx';
+import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 
 export function LoginPage() {
   const { isAuthenticated, signIn } = useAuth();
+  useDocumentMeta({
+    title: 'Đăng nhập | Bếp Nhà',
+    description: 'Lưu lại những món muốn nấu và tiếp tục chia sẻ cảm hứng từ căn bếp nhà mình.',
+    noindex: true,
+  });
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ identifier: '', password: '' });

@@ -62,9 +62,9 @@ export function RecipeRating({ recipeId, authorId, onSummary }) {
       const result = await communityApi.rate(recipeId, stars, accessToken);
       apply(result.rating);
       setJustRated(stars);
-      setMessage(__translateUiValue((`Đã lưu đánh giá ${stars} sao. Cảm ơn bạn!`)));
+      setMessage(`Đã lưu đánh giá ${stars} sao. Cảm ơn bạn!`);
     } catch (error) {
-      setMessage(error.message || __translateUiText('Không thể lưu đánh giá. Vui lòng thử lại.'));
+      setMessage(error.message || 'Không thể lưu đánh giá. Vui lòng thử lại.');
     } finally {
       setSaving(false);
     }
@@ -77,9 +77,9 @@ export function RecipeRating({ recipeId, authorId, onSummary }) {
       const result = await communityApi.removeRating(recipeId, accessToken);
       apply(result.rating);
       setJustRated(0);
-      setMessage(__translateUiText('Đã xóa đánh giá của bạn.'));
+      setMessage('Đã xóa đánh giá của bạn.');
     } catch (error) {
-      setMessage(error.message || __translateUiText('Không thể xóa đánh giá. Vui lòng thử lại.'));
+      setMessage(error.message || 'Không thể xóa đánh giá. Vui lòng thử lại.');
     } finally {
       setSaving(false);
     }
@@ -157,7 +157,7 @@ export function RecipeRating({ recipeId, authorId, onSummary }) {
                 )}
               </>
             )}
-            {message && <p className="rating-message" role="status">{message}</p>}
+            {message && <p className="rating-message" role="status">{__translateUiValue((message))}</p>}
           </div>
         </div>
       )}

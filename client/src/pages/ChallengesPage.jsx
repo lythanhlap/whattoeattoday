@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { challengeApi } from '../services/apiClient.js';
 import { EmptyState, ErrorState, LoadingState } from '../features/recipes/RecipeStates.jsx';
+import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { optimizedImageUrl } from '../utils/image.js';
 
 const STATUS_LABELS = {
@@ -27,6 +28,11 @@ export function ChallengesPage() {
   const [createState, setCreateState] = useState({ status: 'idle', error: null });
   const [formKey, setFormKey] = useState(0);
   const canCreate = ['EDITOR', 'ADMIN'].includes(user?.role);
+
+  useDocumentMeta({
+    title: 'Thử thách nấu ăn | Bếp Nhà',
+    description: 'Tham gia thử thách đang diễn ra bằng công thức public của bạn.',
+  });
 
   const load = useCallback(async () => {
     setState((current) => ({ ...current, status: 'loading', error: null }));
@@ -90,7 +96,7 @@ export function ChallengesPage() {
           <form key={formKey} className="challenge-form" onSubmit={createChallenge}>
             <label>{__translateUiText("Tiêu đề")}<input name="title" required minLength="5" maxLength="150" /></label>
             <label>{__translateUiText("Mô tả")}<textarea name="description" rows="3" maxLength="2000" /></label>
-            <label>Banner URL<input name="bannerUrl" type="url" placeholder="https://..." /></label>
+            <label>{__translateUiText("Banner URL")}<input name="bannerUrl" type="url" placeholder="https://..." /></label>
             <div className="form-grid">
               <label>{__translateUiText("Bắt đầu")}<input name="startsAt" type="datetime-local" required /></label>
               <label>{__translateUiText("Kết thúc")}<input name="endsAt" type="datetime-local" required /></label>
@@ -124,7 +130,7 @@ export function ChallengesPage() {
                   <h2><Link to={`/thu-thach/${challenge.id}`}>{__translateUiValue((challenge.title))}</Link></h2>
                   <p>{__translateUiValue((challenge.description || 'Tham gia bằng công thức public của bạn.'))}</p>
                   <small>{__translateUiValue((formatDate(challenge.startsAt)))}{__translateUiText(" – ")}{__translateUiValue((formatDate(challenge.endsAt)))}</small>
-                  <small>{__translateUiValue((challenge.entryCount))}{__translateUiText(" công thức tham gia")}</small>
+                  <small>{__translateUiValue((`${challenge.entryCount} công thức tham gia`))}</small>
                 </div>
               </article>
             ))}
@@ -132,8 +138,8 @@ export function ChallengesPage() {
           {state.meta?.totalPages > 1 && (
             <div className="pagination" aria-label={__translateUiText("Phân trang thử thách")}>
               <button className="secondary-button" type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>{__translateUiText("Trước")}</button>
-              <span>Trang {__translateUiValue((state.meta.page))} / {__translateUiValue((state.meta.totalPages))}</span>
-              <button className="secondary-button" type="button" disabled={page >= state.meta.totalPages} onClick={() => setPage((value) => value + 1)}>Sau</button>
+              <span>{__translateUiText("Trang")} {__translateUiValue((state.meta.page))} / {__translateUiValue((state.meta.totalPages))}</span>
+              <button className="secondary-button" type="button" disabled={page >= state.meta.totalPages} onClick={() => setPage((value) => value + 1)}>{__translateUiText("Sau")}</button>
             </div>
           )}
         </>

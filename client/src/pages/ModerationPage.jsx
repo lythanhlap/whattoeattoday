@@ -6,7 +6,18 @@ import { ErrorState, EmptyState, LoadingState } from '../features/recipes/Recipe
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 
-function targetText(report) { return report.recipe?.title || report.comment?.content || 'Cooksnap image'; }
+const REASON_LABELS = {
+  SPAM: 'Spam',
+  COPIED_CONTENT: 'Sao chép nội dung',
+  IRRELEVANT_IMAGE: 'Hình ảnh không liên quan',
+  DANGEROUS_OR_MISLEADING: 'Nguy hiểm hoặc gây hiểu lầm',
+  HARASSMENT: 'Quấy rối hoặc công kích',
+  COPYRIGHT: 'Vi phạm bản quyền',
+  OFF_TOPIC: 'Không liên quan đến nấu ăn',
+  OTHER: 'Lý do khác',
+};
+
+function targetText(report) { return report.recipe?.title || report.comment?.content || 'Ảnh cooksnap'; }
 function targetAuthor(report) { return report.recipe?.author || report.comment?.author || report.cooksnap?.author || null; }
 
 export function ModerationPage() {
@@ -89,8 +100,8 @@ export function ModerationPage() {
             return (
               <article className="moderation-item" key={report.id}>
                 <div>
-                  <p className="recipe-category">{__translateUiValue((report.reason))}{__translateUiText(" · ")}{__translateUiValue((report.recipe ? 'RECIPE' : report.comment ? 'COMMENT' : 'COOKSNAP'))}</p>
-                  <h2>{report.recipe ? <Link to={`/cong-thuc/${report.recipe.slug}`}>{__translateUiValue((targetText(report)))}</Link> : targetText(report)}</h2>
+                  <p className="recipe-category">{__translateUiValue((REASON_LABELS[report.reason] || report.reason))} · {__translateUiValue((report.recipe ? 'Công thức' : report.comment ? 'Bình luận' : 'Cooksnap'))}</p>
+                  <h2>{report.recipe ? <Link to={`/cong-thuc/${report.recipe.slug}`}>{__translateUiValue((targetText(report)))}</Link> : __translateUiValue((targetText(report)))}</h2>
                   <p>{__translateUiValue((report.description || 'Không có mô tả thêm.'))}</p>
                   <small>{__translateUiText("Báo cáo bởi @")}{__translateUiValue((report.reporter.username))}{__translateUiValue((author ? ` · tác giả @${author.username}` : ''))}</small>
                   {author && (

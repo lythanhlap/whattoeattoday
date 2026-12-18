@@ -1,10 +1,11 @@
-import { localizeValue as __translateUiValue } from '../../lib/locale.js';
+import { localizeValue as __translateUiValue, useLocale } from '../../lib/locale.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi } from '../../services/apiClient.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const { locale } = useLocale();
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
@@ -108,9 +109,10 @@ export function AuthProvider({ children }) {
     signUp,
     signOut,
     signOutAll,
+    locale,
     refreshSession,
     updateUser,
-  }), [error, refreshSession, signIn, signOut, signOutAll, signUp, status, user, updateUser]);
+  }), [error, locale, refreshSession, signIn, signOut, signOutAll, signUp, status, user, updateUser]);
 
   return <AuthContext.Provider value={value}>{__translateUiValue((children))}</AuthContext.Provider>;
 }

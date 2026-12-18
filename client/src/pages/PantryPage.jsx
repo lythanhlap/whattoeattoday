@@ -82,8 +82,8 @@ export function PantryPage() {
 
   const addItems = (input) => {
     const { items: nextItems, rejected } = addPantryItems(items, input);
-    if (rejected.overLimit.length) setNotice(__translateUiText(`Tối đa ${MAX_PANTRY_ITEMS} nguyên liệu mỗi lần tìm.`));
-    else if (rejected.tooShort.length || rejected.tooLong.length) setNotice(__translateUiText('Tên nguyên liệu cần từ 2 đến 50 ký tự.'));
+    if (rejected.overLimit.length) setNotice(`Tối đa ${MAX_PANTRY_ITEMS} nguyên liệu mỗi lần tìm.`);
+    else if (rejected.tooShort.length || rejected.tooLong.length) setNotice('Tên nguyên liệu cần từ 2 đến 50 ký tự.');
     else setNotice('');
     if (nextItems.length !== items.length) setItems(nextItems);
   };
@@ -117,7 +117,7 @@ export function PantryPage() {
       });
       setResult((current) => ({ ...current, items: [...current.items, ...payload.data], meta: payload.meta }));
     } catch (error) {
-      setNotice(error.message || __translateUiText('Không thể tải thêm. Vui lòng thử lại.'));
+      setNotice(error.message || 'Không thể tải thêm. Vui lòng thử lại.');
     } finally {
       setLoadingMore(false);
     }
@@ -142,8 +142,8 @@ export function PantryPage() {
           <ul className="pantry-chips" aria-label={__translateUiText("Nguyên liệu đang có")}>
             {items.map((item) => (
               <li key={item} className="pantry-chip">
-                {item}
-                <button type="button" onClick={() => setItems(removePantryItem(items, item))} aria-label={__translateUiValue((`Bỏ nguyên liệu ${item}`))}>
+                {__translateUiValue((item))}
+                <button type="button" onClick={() => setItems(removePantryItem(items, item))} aria-label={__translateUiValue((`Bỏ nguyên liệu ${__translateUiValue(item)}`))}>
                   <Icon name="close" size={13} />
                 </button>
               </li>
@@ -160,14 +160,14 @@ export function PantryPage() {
           />
           <button className="primary-button" type="submit" disabled={!draft.trim()}>{__translateUiText("Thêm")}</button>
         </form>
-        {notice && <p className="pantry-notice" role="status">{notice}</p>}
+        {notice && <p className="pantry-notice" role="status">{__translateUiValue((notice))}</p>}
 
         {quickItems.length > 0 && items.length < MAX_PANTRY_ITEMS && (
           <div className="pantry-quick" aria-label={__translateUiText("Thêm nhanh")}>
             <span>{__translateUiText("Thêm nhanh:")}</span>
             {quickItems.slice(0, 8).map((item) => (
               <button key={item} type="button" className="keyword-chip" onClick={() => addItems(item)}>
-                <Icon name="plus" size={13} />{item}
+                <Icon name="plus" size={13} />{__translateUiValue((item))}
               </button>
             ))}
           </div>

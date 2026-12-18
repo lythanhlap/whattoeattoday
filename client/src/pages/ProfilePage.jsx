@@ -154,7 +154,7 @@ export function ProfilePage() {
             {profile.collections.map((collection) => (
               <li key={collection.id}>
                 <Link to={`/bo-suu-tap/${collection.id}`}>{__translateUiValue((collection.name))}</Link>
-                <span>{__translateUiValue((collection._count?.bookmarks || 0))}{__translateUiText(" công thức")}</span>
+                <span>{__translateUiValue((`${collection._count?.bookmarks || 0} công thức`))}</span>
                 {collection.description && <p>{__translateUiValue((collection.description))}</p>}
               </li>
             ))}
