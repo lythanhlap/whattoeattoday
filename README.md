@@ -245,3 +245,9 @@ The free Singapore web service runs from `ops/render-production`. Merge reviewed
 Set two distinct random JWT secrets (at least 32 characters each) in Render. Set `DATABASE_URL` to the pooled Neon URL and `DATABASE_URL_UNPOOLED` to the direct URL for the same production database, both with TLS. Never reuse staging credentials. Configure the Cloudinary variables separately for image uploads.
 
 The startup script runs `prisma migrate deploy` before serving the built client and API on the Render origin. It never seeds data. Check `/`, `/trang-chu`, `/api/v1/health` and `/api/v1/recipes` after deployment.
+
+### PostgreSQL 18 recovery for a fresh database
+
+On the first Neon deployment, PostgreSQL restricted the search path while building indexes. Migration `20261014020000_search_extensions` failed with SQLSTATE 42883 for `unaccent(unknown, text)`. The original migration file remains unchanged.
+
+If this exact failure recurs on a new empty database, check the migration log and confirm that the failed transaction left no function or indexes. Verify that the extensions will live in `public`. Run the six statements from that migration in one transaction, changing only the function body to `SELECT public.unaccent('public.unaccent'::regdictionary, $1)`. Verify all three indexes are valid and that `SELECT immutable_unaccent('Bếp Nhà')` returns `Bep Nha`. Only after verification, use the direct connection from the server directory to run `npx prisma migrate resolve --applied 20261014020000_search_extensions`, then resume `npx prisma migrate deploy`. Check `npx prisma migrate status` before routing traffic. Do not reset or seed production.
