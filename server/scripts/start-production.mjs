@@ -15,4 +15,14 @@ execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
   env: process.env,
 });
 
+// Strictly restricted to explicit staging opt-in; production must never run seed data.
+if (process.env.APP_ENV === 'staging' && process.env.SEED_ON_BOOT === 'true') {
+  console.log('Running staging seed (APP_ENV=staging, SEED_ON_BOOT=true)...');
+  execFileSync(process.execPath, [path.join(serverDir, 'prisma', 'seed.js')], {
+    cwd: serverDir,
+    stdio: 'inherit',
+    env: process.env,
+  });
+}
+
 await import('../src/server.js');

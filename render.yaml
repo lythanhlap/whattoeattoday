@@ -42,6 +42,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: APP_ENV
+        value: staging
+      - key: SEED_ON_BOOT
+        value: "true"
       - key: PORT
         value: "3000"
       - key: TRUST_PROXY
