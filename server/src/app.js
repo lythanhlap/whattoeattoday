@@ -16,9 +16,10 @@ import { discoveryRoutes } from './routes/discoveryRoutes.js';
 import { bannerRoutes } from './routes/bannerRoutes.js';
 import { robotsController, sitemapController, sitemapPageController } from './controllers/seoController.js';
 
-export function createApp() {
+export function createApp({ publicDir } = {}) {
   const app = express();
 
+  if (publicDir) app.set('trust proxy', 1);
   app.use(cors({ origin: env.corsOrigin, credentials: true }));
   app.use(express.json());
   app.use(cookieParser());
@@ -36,6 +37,15 @@ export function createApp() {
   app.use('/api/v1/challenges', challengeRoutes);
   app.use('/api/v1', discoveryRoutes);
   app.use('/api/v1', bannerRoutes);
+  if (publicDir) {
+    app.use('/api', notFoundHandler);
+    app.use(express.static(publicDir, { index: false }));
+    app.get('*', (request, response, next) => {
+      if (!request.accepts('html') || request.path.startsWith('/assets/')) return next();
+      response.set('Cache-Control', 'no-cache');
+      return response.sendFile('index.html', { root: publicDir });
+    });
+  }
   app.use(notFoundHandler);
   app.use(errorHandler);
 

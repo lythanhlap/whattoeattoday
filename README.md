@@ -237,3 +237,11 @@ Editorial banners    /banners, /editorial/banners
 
 *Built to support a welcoming cooking community with useful recipes and trustworthy content.*
 
+
+## Render production
+
+The free Singapore web service runs from `ops/render-production`. Merge reviewed main updates into that branch and deploy manually. The settings in `render.production.yaml` document the standalone service. Do not apply the template on top of an existing service.
+
+Set two distinct random JWT secrets (at least 32 characters each) in Render. Set `DATABASE_URL` to the pooled Neon URL and `DATABASE_URL_UNPOOLED` to the direct URL for the same production database, both with TLS. Never reuse staging credentials. Configure the Cloudinary variables separately for image uploads.
+
+The startup script runs `prisma migrate deploy` before serving the built client and API on the Render origin. It never seeds data. Check `/`, `/trang-chu`, `/api/v1/health` and `/api/v1/recipes` after deployment.
