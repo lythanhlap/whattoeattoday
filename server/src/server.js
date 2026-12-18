@@ -1,7 +1,11 @@
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 
-const app = createApp();
+const publicDir = process.env.SERVE_CLIENT === 'true'
+  ? fileURLToPath(new URL('../../client/dist/', import.meta.url))
+  : undefined;
+const app = createApp({ publicDir });
 
 const server = app.listen(env.port, () => {
   console.log(`API listening on http://localhost:${env.port}`);
