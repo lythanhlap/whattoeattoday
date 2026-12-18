@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: bepnha-vn
+    name: whattoeattoday-app
     runtime: node
     region: singapore
     plan: free

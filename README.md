@@ -240,7 +240,9 @@ Editorial banners    /banners, /editorial/banners
 
 ## Render production
 
-The [Bếp Nhà production site](https://bepnha-vn.onrender.com) runs on Render Free in Singapore. Render deploys every push to `main`, including merged pull requests. Check the deployed commit and health in Render after each release. To roll back application changes, revert the merge on `main` and verify that the previous code supports the current database schema. The settings in `render.production.yaml` document the standalone service. Do not apply the template on top of an existing service.
+The [Bếp Nhà production site](https://whattoeattoday-app.onrender.com) runs on Render Free in Singapore. Render deploys every push to `main`, including merged pull requests. Check the deployed commit and health in Render after each release. To roll back application changes, revert the merge on `main` and verify that the previous code supports the current database schema. The settings in `render.production.yaml` document the standalone service. Do not apply the template on top of an existing service.
+
+The legacy Render services `bepnha-vn` and `bepnha-production` redirect GET and HEAD links with HTTP 308, preserving paths and queries. They serve their own health checks and reject writes. They skip migrations and do not connect to Neon. Keep both services available for old links.
 
 Set two distinct random JWT secrets (at least 32 characters each) in Render. Set `DATABASE_URL` to the pooled Neon URL and `DATABASE_URL_UNPOOLED` to the direct URL for the same production database, both with TLS. Never reuse staging credentials. Configure the Cloudinary variables separately for image uploads.
 
