@@ -116,7 +116,7 @@ async function searchRecipes({ take, skip, q = '', ingredient = '', sort, ...fil
     FROM recipes r
     JOIN users u ON u.id = r."authorId"
     WHERE ${baseWhere}
-    ORDER BY ${searchOrder(sort)}
+    ORDER BY ${searchOrder(sort)}, r.id DESC
     LIMIT ${take} OFFSET ${skip}
   `);
   let total = rows[0]?.total ?? 0;
@@ -392,10 +392,10 @@ export async function listRecipes({ page = 1, limit = 20, q, ingredient, categor
       ? [{ cookSnapCount: 'desc' }, { createdAt: 'desc' }]
       : sort === 'rating'
         ? [{ ratingAverage: 'desc' }, { ratingCount: 'desc' }, { createdAt: 'desc' }]
-        : { createdAt: 'desc' };
+        : [{ createdAt: 'desc' }];
 
   const [items, total] = await prisma.$transaction([
-    prisma.recipe.findMany({ where, skip, take, orderBy, include: recipeInclude }),
+    prisma.recipe.findMany({ where, skip, take, orderBy: [...orderBy, { id: 'desc' }], include: recipeInclude }),
     prisma.recipe.count({ where }),
   ]);
   return { items: items.map(sanitizeRecipe), meta: { page: Math.floor(skip / take) + 1, limit: take, total, totalPages: Math.ceil(total / take) } };
