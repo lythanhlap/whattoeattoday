@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches-ignore: [dev, main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      skip_docker_smoke:
+        description: "Skip Docker build smoke test when CD will immediately build and push images"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality-and-client:
+    name: Quality, Lint & Client Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate & validate Prisma schema
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/recipe_community
+        run: |
+          npm run prisma:generate
+          npm run prisma:validate
+
+      - name: Run ESLint across client and server
+        run: npm run lint
+
+      - name: Run client unit & i18n tests
+        run: npm run test:client
+
+      - name: Build production client bundle
+        run: npm run build
+
+      - name: Audit production dependencies (block critical, summarize high)
+        run: |
+          npm audit --omit=dev --audit-level=critical
+          if ! npm audit --omit=dev --audit-level=high >/dev/null 2>&1; then
+            {
+              echo "### Production Dependency Advisories"
+              echo "\`\`\`"
+              npm audit --omit=dev --audit-level=high || true
+              echo "\`\`\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload client build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-dist
+          path: client/dist
+          retention-days: 7
+
+  server-tests:
+    name: Server & Redis Integration Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: recipe_community_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d recipe_community_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate
+
+      - name: Run server API, migration & acceptance test suite
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/recipe_community_test
+        run: npm run test --workspace server
+
+      - name: Run Redis rate-limit & health integration test
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/recipe_community_test
+          REDIS_URL: redis://localhost:6379
+          RUN_REDIS_INTEGRATION: "1"
+        run: npm run test:redis
+
+  docker-smoke:
+    name: Docker Build & Compose Smoke Check
+    if: ${{ !inputs.skip_docker_smoke }}
+    needs: [quality-and-client, server-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate production Docker Compose config
+        run: |
+          cp .env.production.example .env.ci.check
+          docker compose -f docker-compose.prod.yml --env-file .env.ci.check config --quiet
+          rm -f .env.ci.check
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Smoke-build server, client, and worker images
+        strategy:
+          fail-fast: true
+          matrix:
+            include:
+              - target: server
+                dockerfile: Dockerfile.server
+              - target: client
+                dockerfile: Dockerfile.client
+              - target: worker
+                dockerfile: Dockerfile.worker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: false
+          tags: bepnha/${{ matrix.target }}:ci-smoke
+          cache-from: type=gha,scope=smoke-${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=smoke-${{ matrix.target }}

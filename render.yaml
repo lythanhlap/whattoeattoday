@@ -1,0 +1,150 @@
+# Render Blueprint for Bếp Nhà — Free Tier ($0/month starter setup)
+# Docs: https://render.com/docs/blueprint-spec
+#
+# Free Tier notes:
+# - Region defaults to `singapore` for lowest latency to Vietnam.
+# - `bepnha-api` (plan: free) spins down after 15 minutes of inactivity (~50s cold start).
+# - `bepnha-postgres` (plan: free) expires after 30 days unless upgraded to `basic-256mb`.
+# - `preDeployCommand` requires a paid plan, so on Free Tier `dockerCommand` safely runs
+#   `prisma migrate deploy` before `exec node server/src/server.js`.
+# - Render Cron Jobs have no free plan; uncomment `bepnha-media-cleanup` below when upgrading.
+# - If Render appends a random suffix to `bepnha-api` or `bepnha-web`, update `CORS_ORIGIN` /
+#   `PUBLIC_SITE_URL` on `bepnha-api` and the rewrite destinations on `bepnha-web`.
+
+databases:
+  - name: bepnha-postgres
+    databaseName: recipe_community
+    user: bepnha
+    postgresMajorVersion: "16"
+    region: singapore
+    plan: free
+
+services:
+  # 1. Redis-compatible Key Value store (free tier, internal network only)
+  - type: keyvalue
+    name: bepnha-redis
+    region: singapore
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
+
+  # 2. Express API + Prisma server (runs `prisma migrate deploy` before starting API)
+  - type: web
+    name: bepnha-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.server
+    dockerContext: .
+    dockerCommand: sh -c "cd server && node ../node_modules/prisma/build/index.js migrate deploy && cd .. && exec node server/src/server.js"
+    region: singapore
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bepnha-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: bepnha-redis
+          property: connectionString
+      - key: CORS_ORIGIN
+        value: https://bepnha-web.onrender.com
+      - key: PUBLIC_SITE_URL
+        value: https://bepnha-web.onrender.com
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 30d
+      - key: AUTH_COOKIE_NAME
+        value: recipe_refresh_token
+      - key: CLOUDINARY_CLOUD_NAME
+        value: ""
+      - key: CLOUDINARY_API_KEY
+        value: ""
+      - key: CLOUDINARY_API_SECRET
+        value: ""
+      - key: CLOUDINARY_MAX_FILE_SIZE
+        value: "5242880"
+
+  # 3. React + Vite Static Site (free tier; same-origin proxy to bepnha-api keeps HttpOnly SameSite=Lax cookies working)
+  - type: web
+    name: bepnha-web
+    runtime: static
+    autoDeployTrigger: "off"
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./client/dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_BASE_URL
+        value: /api/v1
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://bepnha-api.onrender.com/api/*
+      - type: rewrite
+        source: /sitemap.xml
+        destination: https://bepnha-api.onrender.com/sitemap.xml
+      - type: rewrite
+        source: /sitemap-:page.xml
+        destination: https://bepnha-api.onrender.com/sitemap-:page.xml
+      - type: rewrite
+        source: /robots.txt
+        destination: https://bepnha-api.onrender.com/robots.txt
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+  # 4. Daily orphaned Cloudinary media cleanup cron job (requires paid Render plan — uncomment when upgrading):
+  # - type: cron
+  #   name: bepnha-media-cleanup
+  #   runtime: docker
+  #   dockerfilePath: ./Dockerfile.server
+  #   dockerContext: .
+  #   dockerCommand: node server/src/workers/mediaCleanupWorker.js
+  #   region: singapore
+  #   plan: starter
+  #   schedule: "0 19 * * *"
+  #   envVars:
+  #     - key: NODE_ENV
+  #       value: production
+  #     - key: DATABASE_URL
+  #       fromDatabase:
+  #         name: bepnha-postgres
+  #         property: connectionString
+  #     - key: CLOUDINARY_CLOUD_NAME
+  #       sync: false
+  #     - key: CLOUDINARY_API_KEY
+  #       sync: false
+  #     - key: CLOUDINARY_API_SECRET
+  #       sync: false
+  #     - key: CLOUDINARY_MAX_FILE_SIZE
+  #       value: "5242880"

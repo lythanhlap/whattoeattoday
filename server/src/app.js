@@ -19,6 +19,9 @@ import { robotsController, sitemapController, sitemapPageController } from './co
 export function createApp() {
   const app = express();
 
+  if (env.trustProxy !== false) {
+    app.set('trust proxy', env.trustProxy);
+  }
   app.use(cors({ origin: env.corsOrigin, credentials: true }));
   app.use(express.json());
   app.use(cookieParser());

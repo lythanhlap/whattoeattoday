@@ -1,0 +1,250 @@
+name: CD (GHCR & Render / Staging / Production Deploy)
+
+on:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: "Target environment to deploy"
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+        default: staging
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  # Never cancel an in-flight deployment; queue the next push behind it per environment.
+  group: cd-${{ inputs.target_environment || (github.ref_name == 'main' && 'production' || 'staging') }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: Pre-deploy CI Gate
+    uses: ./.github/workflows/ci.yml
+    with:
+      skip_docker_smoke: true
+
+  publish-images:
+    name: Build & Push Images to GHCR
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      image_prefix: ${{ steps.meta.outputs.image_prefix }}
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+      channel_tag: ${{ steps.meta.outputs.channel_tag }}
+      target_env: ${{ steps.meta.outputs.target_env }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve environment & image tags
+        id: meta
+        run: |
+          REPO_LOWER="${GITHUB_REPOSITORY,,}"
+          SHORT_SHA="${GITHUB_SHA::12}"
+          if [[ "${{ inputs.target_environment }}" == "production" ]] || [[ "${{ inputs.target_environment }}" == "" && "${GITHUB_REF_NAME}" == "main" ]]; then
+            TARGET_ENV="production"
+            CHANNEL_TAG="latest"
+          else
+            TARGET_ENV="staging"
+            CHANNEL_TAG="staging"
+          fi
+          echo "image_prefix=${REPO_LOWER}" >> "$GITHUB_OUTPUT"
+          echo "image_tag=sha-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "channel_tag=${CHANNEL_TAG}" >> "$GITHUB_OUTPUT"
+          echo "target_env=${TARGET_ENV}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry (ghcr.io)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push server image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.server
+          push: true
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.image_prefix }}/server:${{ steps.meta.outputs.image_tag }}
+            ghcr.io/${{ steps.meta.outputs.image_prefix }}/server:${{ steps.meta.outputs.channel_tag }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=cd-server
+          cache-to: type=gha,mode=max,scope=cd-server
+
+      - name: Build and push client image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.client
+          push: true
+          build-args: |
+            VITE_API_BASE_URL=${{ vars.VITE_API_BASE_URL || '/api/v1' }}
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.image_prefix }}/client:${{ steps.meta.outputs.image_tag }}
+            ghcr.io/${{ steps.meta.outputs.image_prefix }}/client:${{ steps.meta.outputs.channel_tag }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=cd-client
+          cache-to: type=gha,mode=max,scope=cd-client
+
+      - name: Build and push worker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.worker
+          push: true
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.image_prefix }}/worker:${{ steps.meta.outputs.image_tag }}
+            ghcr.io/${{ steps.meta.outputs.image_prefix }}/worker:${{ steps.meta.outputs.channel_tag }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=cd-worker
+          cache-to: type=gha,mode=max,scope=cd-worker
+
+  deploy:
+    name: Deploy to ${{ needs.publish-images.outputs.target_env }}
+    needs: publish-images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: ${{ needs.publish-images.outputs.target_env }}
+      url: ${{ vars.PUBLIC_SITE_URL }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy via Render Deploy Hooks or SSH
+        env:
+          TARGET_ENV: ${{ needs.publish-images.outputs.target_env }}
+          IMAGE_PREFIX: ${{ needs.publish-images.outputs.image_prefix }}
+          IMAGE_TAG: ${{ needs.publish-images.outputs.image_tag }}
+          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+          RENDER_USE_GHCR_IMAGE: ${{ vars.RENDER_USE_GHCR_IMAGE || 'false' }}
+          RENDER_SERVER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_SERVER_DEPLOY_HOOK_URL }}
+          RENDER_CLIENT_DEPLOY_HOOK_URL: ${{ secrets.RENDER_CLIENT_DEPLOY_HOOK_URL }}
+          RENDER_WORKER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_WORKER_DEPLOY_HOOK_URL }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/bepnha' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          GHCR_USERNAME: ${{ github.repository_owner }}
+        run: |
+          trigger_render_hook() {
+            local label="$1"
+            local hook_url="$2"
+            local image_name="$3"
+
+            if [[ -z "${hook_url}" ]]; then
+              return 0
+            fi
+
+            echo "==> Triggering Render Deploy Hook for ${label} (${TARGET_ENV})..."
+            if [[ "${RENDER_USE_GHCR_IMAGE}" == "true" && -n "${image_name}" ]]; then
+              local full_image="ghcr.io/${IMAGE_PREFIX}/${image_name}:${IMAGE_TAG}"
+              local encoded_image
+              encoded_image="$(node -e "process.stdout.write(encodeURIComponent(process.argv[1]))" "${full_image}")"
+              local sep="&"
+              [[ "${hook_url}" != *"?"* ]] && sep="?"
+              curl -fsS -X POST "${hook_url}${sep}imgURL=${encoded_image}" >/dev/null
+            else
+              curl -fsS -X POST "${hook_url}" >/dev/null
+            fi
+          }
+
+          if [[ -n "${RENDER_SERVER_DEPLOY_HOOK_URL}" || -n "${RENDER_CLIENT_DEPLOY_HOOK_URL}" || -n "${RENDER_WORKER_DEPLOY_HOOK_URL}" ]]; then
+            trigger_render_hook "API server" "${RENDER_SERVER_DEPLOY_HOOK_URL}" "server"
+            trigger_render_hook "Web client" "${RENDER_CLIENT_DEPLOY_HOOK_URL}" ""
+            trigger_render_hook "Cleanup worker" "${RENDER_WORKER_DEPLOY_HOOK_URL}" "worker"
+
+            {
+              echo "### Render Deployment Triggered (\`${TARGET_ENV}\`)"
+              echo ""
+              echo "- Commit: \`${GITHUB_SHA}\`"
+              echo "- Image tag: \`${IMAGE_TAG}\`"
+              [[ -n "${RENDER_SERVER_DEPLOY_HOOK_URL}" ]] && echo "- API server hook: triggered"
+              [[ -n "${RENDER_CLIENT_DEPLOY_HOOK_URL}" ]] && echo "- Web client hook: triggered"
+              [[ -n "${RENDER_WORKER_DEPLOY_HOOK_URL}" ]] && echo "- Cleanup cron/worker hook: triggered"
+            } >> "$GITHUB_STEP_SUMMARY"
+
+            if [[ -n "${PUBLIC_SITE_URL}" ]]; then
+              READY_URL="${PUBLIC_SITE_URL%/}/api/v1/health/ready"
+              echo "==> Polling readiness endpoint ${READY_URL} ..."
+              READY="false"
+              for _ in $(seq 1 30); do
+                if curl -fsS "${READY_URL}" >/dev/null 2>&1; then
+                  READY="true"
+                  break
+                fi
+                sleep 10
+              done
+              if [[ "${READY}" != "true" ]]; then
+                echo "ERROR: ${READY_URL} did not become ready within 5 minutes." >&2
+                exit 1
+              fi
+              echo "- Readiness check (\`${READY_URL}\`): **passed**" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 0
+          fi
+
+          if [[ -n "${DEPLOY_HOST}" && -n "${DEPLOY_USER}" && -n "${DEPLOY_SSH_KEY}" ]]; then
+            install -m 700 -d ~/.ssh
+            printf '%s\n' "${DEPLOY_SSH_KEY}" > ~/.ssh/deploy_key
+            chmod 600 ~/.ssh/deploy_key
+
+            SSH_OPTS=(-i ~/.ssh/deploy_key -p "${DEPLOY_PORT}")
+            SCP_OPTS=(-i ~/.ssh/deploy_key -P "${DEPLOY_PORT}")
+            if [[ -n "${DEPLOY_KNOWN_HOSTS}" ]]; then
+              printf '%s\n' "${DEPLOY_KNOWN_HOSTS}" > ~/.ssh/known_hosts
+              chmod 644 ~/.ssh/known_hosts
+              SSH_OPTS+=(-o StrictHostKeyChecking=yes)
+              SCP_OPTS+=(-o StrictHostKeyChecking=yes)
+            else
+              SSH_OPTS+=(-o StrictHostKeyChecking=accept-new)
+              SCP_OPTS+=(-o StrictHostKeyChecking=accept-new)
+            fi
+
+            ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" "mkdir -p '${DEPLOY_PATH}/scripts'"
+            scp "${SCP_OPTS[@]}" docker-compose.prod.yml "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/docker-compose.prod.yml"
+            scp "${SCP_OPTS[@]}" scripts/deploy.sh "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/scripts/deploy.sh"
+
+            if [[ -n "${GHCR_READ_TOKEN}" ]]; then
+              printf '%s\n' "${GHCR_READ_TOKEN}" | ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" \
+                "docker login ghcr.io -u '${GHCR_USERNAME}' --password-stdin"
+            fi
+
+            ssh "${SSH_OPTS[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" \
+              "cd '${DEPLOY_PATH}' && chmod +x scripts/deploy.sh && COMPOSE_PROJECT_NAME='bepnha-${TARGET_ENV}' GHCR_IMAGE_PREFIX='${IMAGE_PREFIX}' ENV_FILE='.env.${TARGET_ENV}' IMAGE_TAG='${IMAGE_TAG}' ./scripts/deploy.sh"
+            rm -f ~/.ssh/deploy_key
+            exit 0
+          fi
+
+          {
+            echo "### GHCR Images Published (\`${TARGET_ENV}\`)"
+            echo ""
+            echo "- \`ghcr.io/${IMAGE_PREFIX}/server:${IMAGE_TAG}\`"
+            echo "- \`ghcr.io/${IMAGE_PREFIX}/client:${IMAGE_TAG}\`"
+            echo "- \`ghcr.io/${IMAGE_PREFIX}/worker:${IMAGE_TAG}\`"
+            echo ""
+            echo "> Automated deployment was skipped because neither Render Deploy Hooks (\`RENDER_SERVER_DEPLOY_HOOK_URL\`, \`RENDER_CLIENT_DEPLOY_HOOK_URL\`) nor SSH secrets (\`DEPLOY_HOST\`, \`DEPLOY_USER\`, \`DEPLOY_SSH_KEY\`) are configured yet in the **${TARGET_ENV}** GitHub Environment."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "No deploy target secrets configured for '${TARGET_ENV}'; published GHCR images and wrote setup note to job summary."

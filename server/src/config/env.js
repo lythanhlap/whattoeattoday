@@ -1,11 +1,57 @@
 import 'dotenv/config';
 import { assertTestDatabase } from './testDatabase.js';
 
+const INSECURE_SECRETS = new Set([
+  'development-access-secret',
+  'development-refresh-secret',
+  'replace-with-a-long-random-access-secret',
+  'replace-with-a-long-random-refresh-secret',
+]);
+
+export function parseTrustProxy(value) {
+  if (value === undefined || value === null || value === '' || value === 'false') return false;
+  if (value === 'true') return true;
+  const numeric = Number(value);
+  return Number.isInteger(numeric) && numeric >= 0 ? numeric : value;
+}
+
+export function assertProductionEnv(rawEnv = process.env) {
+  const missing = [];
+  if (!rawEnv.DATABASE_URL?.trim()) missing.push('DATABASE_URL');
+  if (!rawEnv.CORS_ORIGIN?.trim()) missing.push('CORS_ORIGIN');
+  if (!rawEnv.JWT_ACCESS_SECRET?.trim()) missing.push('JWT_ACCESS_SECRET');
+  if (!rawEnv.JWT_REFRESH_SECRET?.trim()) missing.push('JWT_REFRESH_SECRET');
+  if (missing.length > 0) {
+    throw new Error(`Missing required production environment variables: ${missing.join(', ')}`);
+  }
+
+  if (rawEnv.CORS_ORIGIN.trim() === '*') {
+    throw new Error('CORS_ORIGIN cannot be wildcard (*) in production when credentials are enabled');
+  }
+
+  const accessSecret = rawEnv.JWT_ACCESS_SECRET.trim();
+  const refreshSecret = rawEnv.JWT_REFRESH_SECRET.trim();
+  if (
+    INSECURE_SECRETS.has(accessSecret)
+    || INSECURE_SECRETS.has(refreshSecret)
+    || accessSecret.length < 32
+    || refreshSecret.length < 32
+  ) {
+    throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be strong (>= 32 chars) non-default secrets in production');
+  }
+
+  if (accessSecret === refreshSecret) {
+    throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be distinct in production');
+  }
+}
+
 if (process.env.NODE_ENV === 'test') assertTestDatabase(process.env.DATABASE_URL);
+if (process.env.NODE_ENV === 'production') assertProductionEnv(process.env);
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT || 3000),
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
   publicSiteUrl: process.env.PUBLIC_SITE_URL || process.env.CORS_ORIGIN || 'http://localhost:5173',
   jwtAccessSecret: process.env.JWT_ACCESS_SECRET || 'development-access-secret',

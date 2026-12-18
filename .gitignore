@@ -11,6 +11,10 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.production.example
+
+# Database backups
+backups/
 
 # Logs
 npm-debug.log*

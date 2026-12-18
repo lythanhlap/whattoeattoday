@@ -32,6 +32,8 @@ Bếp Nhà is a responsive community website for discovering, saving, sharing, a
 - Search suggestions, pagination, and sorting by newest, popularity, or Cooksnap activity.
 - Filters for category, tags, cooking time, ingredients, dietary preferences, and recipes with Cooksnaps.
 - Homepage sections for featured, recent, vegetarian, eat-clean, popular, and most-saved recipes, trending searches, and editorial banners.
+- A public `/gioi-thieu` landing page that tells the discover → cook → Cooksnap loop through responsive, reduced-motion-friendly sections, using public recipe, challenge, category, and tag data when available.
+- Its fridge preview links to a recent public recipe for inspiration; ingredient matching happens on `/tu-lanh`. Mobile disables sticky scrolling and pointer parallax, and missing API totals are hidden.
 
 ### Community
 
@@ -73,13 +75,20 @@ The application is a modular monolith. The client calls a REST API under `/api/v
 ## Repository layout
 
 ```text
+.github/workflows/      GitHub Actions CI and Staging/Production CD pipelines
 client/                 React and Vite application
   src/                  Components, pages, features, API services, hooks, styles
+  nginx.conf.template   Production Nginx SPA and API reverse-proxy configuration
 server/                 Express API
   src/                  Routes, controllers, services, validators, middleware, workers
   prisma/               Prisma schema, migrations, seed scripts, dish data
   test/                 API and service tests
-docker-compose.yml      PostgreSQL, Redis, and media cleanup worker
+scripts/deploy.sh       Pre-migration DB backup, migration, rollout, and readiness script
+docker-compose.yml      Local PostgreSQL, Redis, and media cleanup worker
+docker-compose.prod.yml Production/Staging Compose stack pulling GHCR images
+render.yaml             Render Blueprint (Static Site, API, Postgres, Redis, Cleanup Cron)
+Dockerfile.client       Multi-stage Vite build + Nginx SPA image
+Dockerfile.server       Production Express API & Prisma migration image
 Dockerfile.worker       Media cleanup worker image
 package.json            npm workspaces and root scripts
 ```
@@ -134,9 +143,9 @@ package.json            npm workspaces and root scripts
    npm run dev:client   # Web app at http://localhost:5173
    ```
 
-Health endpoints: `GET /api/v1/health` and `GET /api/v1/health/redis`.
+Health endpoints: `GET /api/v1/health` (liveness), `GET /api/v1/health/ready` (database and optional Redis readiness), and `GET /api/v1/health/redis`.
 
-If the API cannot listen on port 3000 (`EADDRINUSE` or `EACCES`), another process is using it or the OS reserves it; on Windows, Hyper-V/WinNAT can reserve ranges that include 3000 (`netsh int ipv4 show excludedportrange protocol=tcp`). Set `PORT` in `server/.env` and `VITE_API_BASE_URL` in `client/.env` to a free port such as 4000.
+If the API cannot listen on port 3000 (`EADDRINUSE` or `EACCES`), another process is using it or the OS reserves it; on Windows, Hyper-V/WinNAT can reserve ranges that include 3000 or 5432 (`netsh int ipv4 show excludedportrange protocol=tcp`). Set `PORT` in `server/.env` and `VITE_API_BASE_URL` in `client/.env` to a free port such as 4000, or set `POSTGRES_PORT` (for Docker Compose) and update the port in `DATABASE_URL` when 5432 is reserved.
 
 Tests use a separate `recipe_community_test` database (see `server/test.env`); `npm test` applies migrations to it first and refuses to run against a database whose name does not end in `_test`.
 
@@ -150,6 +159,7 @@ The local seed includes an editor account (`seed@bepnha.local` / `seed-password-
 | --- | --- | --- |
 | `NODE_ENV` | Runtime mode | `development` |
 | `PORT` | API port | `3000` |
+| `TRUST_PROXY` | Express `trust proxy` hop count behind Nginx/load balancer | `false` (`1` in `docker-compose.prod.yml`) |
 | `CORS_ORIGIN` | Allowed client origin | `http://localhost:5173` |
 | `PUBLIC_SITE_URL` | Public canonical, sitemap, and robots origin | Falls back to `CORS_ORIGIN` |
 | `DATABASE_URL` | PostgreSQL connection string | Required |
@@ -195,6 +205,38 @@ npm run test:redis       # optional; requires Redis
 ```
 
 Cloudinary integration tests require credentials and may skip when they are not configured. Redis-backed tests require a running Redis service.
+
+## CI/CD and deployment
+
+GitHub Actions automates verification, container publishing to GitHub Container Registry (`ghcr.io`), and deployment:
+
+- **Continuous Integration (`.github/workflows/ci.yml`):** Runs on Pull Requests targeting `dev` or `main` and pushes to feature branches. Validates Prisma schema, ESLint (`client` + `server`), client unit/i18n tests, production Vite build, `npm audit --omit=dev --audit-level=critical` (summarizing any high advisories), full server + Redis integration tests against fresh `postgres:16-alpine` and `redis:7-alpine` containers, and smoke-builds all three Dockerfiles.
+- **Continuous Delivery & Deployment (`.github/workflows/cd.yml`):**
+  - Pushes to **`dev`** run the full CI gate, publish `ghcr.io/<owner>/<repo>/{server,client,worker}` tagged `sha-<12chars>` and `staging`, and deploy to the **`staging`** GitHub Environment.
+  - Pushes to **`main`** run the full CI gate, publish `ghcr.io/<owner>/<repo>/{server,client,worker}` tagged `sha-<12chars>` and `latest`, and deploy to the **`production`** GitHub Environment (supports required reviewers in GitHub Environment protection rules).
+
+### Deploy on Render (recommended)
+
+1. In the Render Dashboard, choose **New → Blueprint**, connect this GitHub repository, and apply `render.yaml` (defaults to Render Free Tier in `singapore` for `bepnha-postgres`, `bepnha-redis`, `bepnha-api`, and `bepnha-web`; upgrade to `starter` / `basic-256mb` and uncomment `bepnha-media-cleanup` for production without sleep or 30-day Postgres expiry).
+2. Review `CORS_ORIGIN`, `PUBLIC_SITE_URL`, and optional Cloudinary credentials on `bepnha-api` (Render automatically generates strong `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values). If Render assigns a suffixed hostname to `bepnha-api` or `bepnha-web`, update `CORS_ORIGIN` / `PUBLIC_SITE_URL` on `bepnha-api` and the `/api/*`, `/sitemap*`, and `/robots.txt` rewrite rules on `bepnha-web` under **Redirects/Rewrites**.
+3. Copy the **Deploy Hook** URLs from Render (**Service → Settings → Deploy Hook**) into your GitHub Environments (`staging` for `dev`, `production` for `main`):
+   - `RENDER_SERVER_DEPLOY_HOOK_URL` (API service; applies `prisma migrate deploy` before serving requests)
+   - `RENDER_CLIENT_DEPLOY_HOOK_URL` (Static Site)
+   - `RENDER_WORKER_DEPLOY_HOOK_URL` (optional; cleanup cron job once enabled on a paid plan)
+   - Optional environment variables: `PUBLIC_SITE_URL` (enables post-deploy `/api/v1/health/ready` smoke check in CD) and `RENDER_USE_GHCR_IMAGE=true` (if your Render services pull prebuilt `runtime: image` containers from GHCR instead of building via `render.yaml`).
+
+### Self-hosted VPS setup (optional alternative)
+
+1. Install Docker Engine with the Compose plugin on the target host and create `/opt/bepnha/.env.staging` or `/opt/bepnha/.env.production` from `.env.production.example` (use strong, distinct 32+ character `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values; production startup fails fast on missing, wildcard, or default secrets).
+2. Configure secrets in each GitHub Environment (`staging` and `production`):
+   - `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (required for automated SSH deploy; if omitted, CD still publishes GHCR images and prints the manual deploy command in the job summary).
+   - Optional: `DEPLOY_PORT` (default `22`), `DEPLOY_PATH` (default `/opt/bepnha`), `DEPLOY_KNOWN_HOSTS`, `GHCR_READ_TOKEN` (PAT with `read:packages` if GHCR packages are private), and environment variable `PUBLIC_SITE_URL`.
+3. Each deployment executes `scripts/deploy.sh`, which creates a pre-migration PostgreSQL dump under `backups/`, runs `prisma migrate deploy` (never `prisma db push` or `seed`), updates `server`, `client`, and `media-cleanup-worker`, and verifies `/api/v1/health/ready` and `/nginx-health`.
+4. To roll back to a previous immutable image tag when migrations are backward-compatible:
+
+   ```bash
+   ENV_FILE=.env.production IMAGE_TAG=sha-<previous-commit> ./scripts/deploy.sh --skip-backup
+   ```
 
 ## API overview
 

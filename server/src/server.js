@@ -1,11 +1,28 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
+import { prisma } from './lib/prisma.js';
 
 const app = createApp();
 
 const server = app.listen(env.port, () => {
   console.log(`API listening on http://localhost:${env.port}`);
 });
+
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Received ${signal}, shutting down gracefully...`);
+  const forceExitTimer = setTimeout(() => process.exit(1), 10_000);
+  forceExitTimer.unref?.();
+  server.close(async () => {
+    await prisma.$disconnect().catch(() => {});
+    process.exit(0);
+  });
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
 server.on('error', (error) => {
   if (error.code === 'EADDRINUSE' || error.code === 'EACCES') {

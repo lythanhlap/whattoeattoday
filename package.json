@@ -16,6 +16,7 @@
     "prisma:generate": "npm run prisma:generate --workspace server",
     "prisma:validate": "npm run prisma:validate --workspace server",
     "prisma:migrate": "npm run prisma:migrate --workspace server",
+    "prisma:migrate:deploy": "npm run prisma:migrate:deploy --workspace server",
     "prisma:seed": "npm run prisma:seed --workspace server"
   }
 }
