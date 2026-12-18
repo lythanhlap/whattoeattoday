@@ -9,6 +9,7 @@ import {
   localizeUnit,
   localizeUnitForLocale,
   localizeValue,
+  readLocaleFromSearch,
   setActiveLocaleForTest,
   translateTextForLocale,
 } from './locale.js';
@@ -221,4 +222,13 @@ test('active locale helpers switch between vi-VN and en-US cleanly', () => {
   assert.equal(getIntlLocale(), 'vi-VN');
   assert.equal(localizeText('Tham gia'), 'Tham gia');
   assert.equal(localizeText('Current password is incorrect'), 'Mật khẩu hiện tại không đúng.');
+});
+
+test('readLocaleFromSearch parses explicit ?lang= query parameters for bilingual SEO links', () => {
+  assert.equal(readLocaleFromSearch('?lang=en'), 'en');
+  assert.equal(readLocaleFromSearch('?lang=en-US&foo=1'), 'en');
+  assert.equal(readLocaleFromSearch('?lang=vi'), 'vi');
+  assert.equal(readLocaleFromSearch('?lang=vi-VN'), 'vi');
+  assert.equal(readLocaleFromSearch('?lang=fr'), null);
+  assert.equal(readLocaleFromSearch(''), null);
 });

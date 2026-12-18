@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { setCanonical, setMetaTag } from './useDocumentMeta.js';
+import { buildLocalizedUrls, setCanonical, setHreflangLinks, setMetaTag } from './useDocumentMeta.js';
 
 function createFakeHead() {
   const nodes = [];
@@ -59,5 +59,40 @@ test('setCanonical updates canonical link and removes it on noindex or empty hre
 
   setCanonical(undefined, head);
   assert.equal(head.querySelector('link[rel="canonical"]'), null);
+  assert.equal(head.nodes.length, 0);
+});
+
+test('buildLocalizedUrls produces clean self-referencing canonicals and reciprocal hreflang links', () => {
+  const vi = buildLocalizedUrls('https://bepnha.vn/cong-thuc/pho-bo?utm_source=fb#top', 'vi');
+  assert.equal(vi.canonicalUrl, 'https://bepnha.vn/cong-thuc/pho-bo');
+  assert.deepEqual(vi.alternates, [
+    { hreflang: 'vi', href: 'https://bepnha.vn/cong-thuc/pho-bo' },
+    { hreflang: 'en', href: 'https://bepnha.vn/cong-thuc/pho-bo?lang=en' },
+    { hreflang: 'x-default', href: 'https://bepnha.vn/cong-thuc/pho-bo' },
+  ]);
+
+  const en = buildLocalizedUrls('https://bepnha.vn/gioi-thieu/?lang=en', 'en');
+  assert.equal(en.canonicalUrl, 'https://bepnha.vn/gioi-thieu?lang=en');
+  assert.equal(en.viUrl, 'https://bepnha.vn/gioi-thieu');
+  assert.equal(en.enUrl, 'https://bepnha.vn/gioi-thieu?lang=en');
+
+  const root = buildLocalizedUrls('https://bepnha.vn/', 'en');
+  assert.equal(root.viUrl, 'https://bepnha.vn/');
+  assert.equal(root.canonicalUrl, 'https://bepnha.vn/?lang=en');
+});
+
+test('setHreflangLinks creates, updates, and clears alternate language links', () => {
+  const head = createFakeHead();
+  const first = buildLocalizedUrls('https://bepnha.vn/gioi-thieu', 'vi').alternates;
+  setHreflangLinks(first, head);
+  assert.equal(head.nodes.length, 3);
+  assert.equal(head.nodes.find((n) => n.getAttribute('hreflang') === 'en')?.getAttribute('href'), 'https://bepnha.vn/gioi-thieu?lang=en');
+
+  const second = buildLocalizedUrls('https://bepnha.vn/tu-lanh', 'en').alternates;
+  setHreflangLinks(second, head);
+  assert.equal(head.nodes.length, 3);
+  assert.equal(head.nodes.find((n) => n.getAttribute('hreflang') === 'vi')?.getAttribute('href'), 'https://bepnha.vn/tu-lanh');
+
+  setHreflangLinks([], head);
   assert.equal(head.nodes.length, 0);
 });

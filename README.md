@@ -6,8 +6,8 @@ Bếp Nhà is a responsive community website for discovering, saving, sharing, a
 
 ### Languages
 
-- The interface supports Vietnamese and English, with a language selector in the header.
-- On first visit, Bếp Nhà follows the browser's preferred language when it is Vietnamese; otherwise it starts in English. A manual choice is saved in the browser and takes precedence on later visits.
+- The interface supports Vietnamese and English, with a language selector in the header and explicit `?lang=vi` / `?lang=en` URL support for bilingual sharing and search indexing.
+- On first visit without a `?lang=` query parameter, Bếp Nhà follows the browser's preferred language when it is Vietnamese; otherwise it starts in English. A manual choice is saved in the browser and takes precedence on later visits.
 - Dates and accessible labels follow the selected language. Community-authored recipe content remains in its original language.
 
 ### Accounts and profiles
@@ -53,8 +53,8 @@ Bếp Nhà is a responsive community website for discovering, saving, sharing, a
 
 ### SEO and responsive design
 
-- Slug-based recipe URLs, page metadata, canonical URLs, Open Graph metadata, and Recipe structured data.
-- `sitemap.xml`, paginated sitemap files for large catalogs, and `robots.txt`.
+- Slug-based recipe URLs, localized Vietnamese and English metadata (`title`, `description`, `keywords`), self-referencing canonical URLs, reciprocal `hreflang` links (`vi`, `en`, `x-default`), Open Graph (`og:locale` + `og:locale:alternate`), Twitter Cards, and Schema.org JSON-LD (`WebSite`, `Organization`, `Recipe` with `AggregateRating`, `BreadcrumbList`, `CollectionPage`, `AboutPage`, `ProfilePage`).
+- Multilingual `sitemap.xml` with `xmlns:xhtml` `hreflang` alternates, paginated sitemap files for large catalogs, and `robots.txt` disallowing private/editorial/auth routes.
 - Responsive layouts for phones, tablets, and desktop; recipe images include alt text and lazy loading.
 
 ## Technology

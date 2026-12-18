@@ -1,4 +1,4 @@
-import { getIntlLocale, localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue } from '../lib/locale.js';
+import { getIntlLocale, localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
@@ -10,6 +10,7 @@ import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { StartCookingBanner } from '../features/recipes/cooking/StartCookingBanner.jsx';
 import { scaleQuantity } from '../utils/quantity.js';
 import { optimizedImageUrl } from '../utils/image.js';
+import { buildRecipeJsonLd } from '../utils/seo.js';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { Icon } from '../components/Icon.jsx';
 
@@ -75,6 +76,7 @@ function Avatar({ person, size = 40 }) {
 
 export function RecipeDetailPage() {
   const { slug } = useParams();
+  const { locale } = useLocale();
   const navigate = useNavigate();
   const location = useLocation();
   const { user, accessToken } = useAuth();
@@ -194,37 +196,41 @@ export function RecipeDetailPage() {
       .catch(() => setRelated([]));
   }, [categoryId, recipeId]);
 
+  const recipeForSeo = state.recipe;
+  const isIndexableRecipe = Boolean(
+    state.status === 'success'
+    && recipeForSeo
+    && recipeForSeo.status === 'PUBLISHED'
+    && recipeForSeo.visibility === 'PUBLIC'
+    && !recipeForSeo.hiddenAt
+    && !recipeForSeo.deletedAt,
+  );
+  const seoRating = recipeForSeo && ratingSummary?.recipeId === recipeForSeo.id
+    ? ratingSummary
+    : undefined;
+
   const jsonLd = useMemo(() => {
-    const recipe = state.recipe;
-    if (!recipe) return null;
-    return {
-      '@context': 'https://schema.org',
-      '@type': 'Recipe',
-      name: recipe.title,
-      description: recipe.description || undefined,
-      image: recipe.coverImage?.secureUrl ? [recipe.coverImage.secureUrl] : undefined,
-      author: { '@type': 'Person', name: displayName(recipe.author) },
-      datePublished: recipe.publishedAt || undefined,
-      dateModified: recipe.updatedAt || undefined,
-      recipeYield: recipe.servings ? `${recipe.servings} phần` : undefined,
-      prepTime: recipe.prepTimeMinutes != null ? `PT${recipe.prepTimeMinutes}M` : undefined,
-      cookTime: recipe.cookTimeMinutes != null ? `PT${recipe.cookTimeMinutes}M` : undefined,
-      totalTime: recipe.totalTimeMinutes != null ? `PT${recipe.totalTimeMinutes}M` : undefined,
-      recipeCategory: recipe.category?.name || undefined,
-      keywords: recipe.tags?.map((item) => item.tag.name).join(', ') || undefined,
-      recipeIngredient: recipe.ingredients?.map((item) => [item.quantity, item.unit, item.displayName].filter(Boolean).join(' ')) || [],
-      recipeInstructions: recipe.steps?.map((step) => ({ '@type': 'HowToStep', text: step.instruction })) || [],
-    };
-  }, [state.recipe]);
+    if (!isIndexableRecipe || !recipeForSeo) return null;
+    return buildRecipeJsonLd({
+      recipe: recipeForSeo,
+      origin: window.location.origin,
+      authorName: displayName(recipeForSeo.author),
+      locale,
+      ratingSummary: seoRating,
+    });
+  }, [isIndexableRecipe, locale, recipeForSeo, seoRating]);
 
   useDocumentMeta({
-    title: state.recipe ? `${state.recipe.title} | Bếp Nhà` : 'Công thức | Bếp Nhà',
-    description: state.recipe?.description || 'Công thức nấu ăn từ cộng đồng Bếp Nhà.',
-    url: window.location.href,
-    image: state.recipe?.coverImage?.secureUrl,
+    title: recipeForSeo ? `${recipeForSeo.title} | Bếp Nhà` : 'Công thức | Bếp Nhà',
+    description: recipeForSeo?.description || 'Công thức nấu ăn từ cộng đồng Bếp Nhà.',
+    url: recipeForSeo
+      ? `${window.location.origin}/cong-thuc/${encodeURIComponent(recipeForSeo.slug)}`
+      : `${window.location.origin}${location.pathname}`,
+    image: recipeForSeo?.coverImage?.secureUrl,
+    imageAlt: recipeForSeo ? `Ảnh món ${recipeForSeo.title}` : undefined,
     type: 'article',
     jsonLd,
-    noindex: Boolean(state.recipe && state.recipe.status !== 'PUBLISHED'),
+    noindex: !isIndexableRecipe,
   });
 
   if (state.status === 'loading') return <LoadingState label="Đang tải công thức..." />;

@@ -1,5 +1,5 @@
-import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
-import { useEffect, useRef, useState } from 'react';
+import { localizeText as __translateUiText, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/Icon.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, SkeletonGrid } from '../features/recipes/Recipe
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { recipeFinderApi } from '../services/apiClient.js';
 import { MAX_PANTRY_ITEMS, addPantryItems, pantryCoverage, parsePantryParam, removePantryItem } from '../utils/pantry.js';
+import { buildWebPageJsonLd } from '../utils/seo.js';
 
 const PAGE_SIZE = 12;
 const QUICK_ITEMS = ['Trứng gà', 'Cà chua', 'Hành tây', 'Tỏi', 'Thịt ba chỉ', 'Tôm', 'Đậu phụ', 'Khoai tây', 'Cà rốt', 'Nấm', 'Sữa tươi', 'Bột mì'];
@@ -34,6 +35,7 @@ function PantryMatch({ match }) {
 }
 
 export function PantryPage() {
+  const { locale } = useLocale();
   const [searchParams, setSearchParams] = useSearchParams();
   const items = parsePantryParam(searchParams.get('items'));
   const itemsKey = items.join(',');
@@ -46,9 +48,29 @@ export function PantryPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const inputRef = useRef(null);
 
+  const pantryDescription = 'Nhập nguyên liệu đang có, Bếp Nhà gợi ý những món bạn nấu được ngay.';
+  const pantryJsonLd = useMemo(
+    () => buildWebPageJsonLd({
+      origin: window.location.origin,
+      path: '/tu-lanh',
+      name: 'Nấu từ tủ lạnh | Bếp Nhà',
+      description: pantryDescription,
+      locale,
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Tủ lạnh', path: '/tu-lanh' },
+      ],
+    }),
+    [locale],
+  );
+
   useDocumentMeta({
     title: 'Nấu từ tủ lạnh | Bếp Nhà',
-    description: 'Nhập nguyên liệu đang có, Bếp Nhà gợi ý những món bạn nấu được ngay.',
+    description: pantryDescription,
+    keywords: 'nấu từ tủ lạnh, gợi ý món ăn theo nguyên liệu, tận dụng thực phẩm, Bếp Nhà',
+    url: `${window.location.origin}/tu-lanh`,
+    jsonLd: pantryJsonLd,
+    noindex: items.length > 0,
   });
 
   useEffect(() => {

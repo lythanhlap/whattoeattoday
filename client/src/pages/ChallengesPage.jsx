@@ -1,11 +1,12 @@
-import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
-import { useCallback, useEffect, useState } from 'react';
+import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { challengeApi } from '../services/apiClient.js';
 import { EmptyState, ErrorState, LoadingState } from '../features/recipes/RecipeStates.jsx';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { optimizedImageUrl } from '../utils/image.js';
+import { buildWebPageJsonLd } from '../utils/seo.js';
 
 const STATUS_LABELS = {
   DRAFT: 'Bản nháp',
@@ -21,6 +22,7 @@ function formatDate(value) {
 }
 
 export function ChallengesPage() {
+  const { locale } = useLocale();
   const { user, accessToken } = useAuth();
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
@@ -29,9 +31,29 @@ export function ChallengesPage() {
   const [formKey, setFormKey] = useState(0);
   const canCreate = ['EDITOR', 'ADMIN'].includes(user?.role);
 
+  const challengesDescription = 'Tham gia thử thách đang diễn ra bằng công thức public của bạn.';
+  const challengesJsonLd = useMemo(
+    () => buildWebPageJsonLd({
+      origin: window.location.origin,
+      path: '/thu-thach',
+      type: 'CollectionPage',
+      name: 'Thử thách nấu ăn | Bếp Nhà',
+      description: challengesDescription,
+      locale,
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Thử thách', path: '/thu-thach' },
+      ],
+    }),
+    [locale],
+  );
+
   useDocumentMeta({
     title: 'Thử thách nấu ăn | Bếp Nhà',
-    description: 'Tham gia thử thách đang diễn ra bằng công thức public của bạn.',
+    description: challengesDescription,
+    keywords: 'thử thách nấu ăn, cộng đồng bếp nhà, thi nấu ăn online, Bếp Nhà',
+    url: `${window.location.origin}/thu-thach`,
+    jsonLd: challengesJsonLd,
   });
 
   const load = useCallback(async () => {

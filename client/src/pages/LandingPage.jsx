@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue } from '../lib/locale.js';
+import { localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { ErrorState, SkeletonGrid } from '../features/recipes/RecipeStates.jsx';
@@ -19,6 +19,7 @@ import {
 } from '../lib/useMotion.js';
 import { optimizedImageUrl } from '../utils/image.js';
 import { activeStepIndex, pickHeroRecipes, timeLeft, timeLeftLabel } from '../utils/landing.js';
+import { buildWebPageJsonLd } from '../utils/seo.js';
 import { Icon } from '../components/Icon.jsx';
 
 const FALLBACK_MARQUEE = [
@@ -418,6 +419,7 @@ function ChallengesSection({ section }) {
 }
 
 export function LandingPage() {
+  const { locale } = useLocale();
   const { isAuthenticated } = useAuth();
   const pageVisible = useDocumentVisible();
   const featured = useSection(useCallback(
@@ -445,13 +447,36 @@ export function LandingPage() {
     [],
   ));
 
-  useDocumentMeta({
-    title: 'Giới thiệu Bếp Nhà | Bếp Nhà',
-    description: 'Bếp Nhà giúp bạn tìm món, nấu theo từng bước và chia sẻ món đã nấu cùng cộng đồng.',
-  });
-
   const heroRecipes = latest.items.length ? latest.items : featured.items;
   const heroStatus = latest.status === 'error' && featured.status === 'success' ? 'success' : latest.status;
+  const heroLeadImage = pickHeroRecipes(heroRecipes, 1)[0];
+
+  const landingDescription = 'Bếp Nhà giúp bạn tìm món, nấu theo từng bước và chia sẻ món đã nấu cùng cộng đồng.';
+  const landingJsonLd = useMemo(
+    () => buildWebPageJsonLd({
+      origin: window.location.origin,
+      path: '/gioi-thieu',
+      type: 'AboutPage',
+      name: 'Giới thiệu Bếp Nhà | Bếp Nhà',
+      description: landingDescription,
+      locale,
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Giới thiệu', path: '/gioi-thieu' },
+      ],
+    }),
+    [locale],
+  );
+
+  useDocumentMeta({
+    title: 'Giới thiệu Bếp Nhà | Bếp Nhà',
+    description: landingDescription,
+    keywords: 'giới thiệu Bếp Nhà, cộng đồng công thức nấu ăn Việt Nam, chế độ nấu từng bước',
+    url: `${window.location.origin}/gioi-thieu`,
+    image: heroLeadImage?.coverImage?.secureUrl,
+    imageAlt: heroLeadImage ? `Ảnh món ${heroLeadImage.title}` : undefined,
+    jsonLd: landingJsonLd,
+  });
 
   return (
     <div className={`lp-page${pageVisible ? '' : ' is-paused'}`}>

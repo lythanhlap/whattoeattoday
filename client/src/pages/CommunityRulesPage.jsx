@@ -1,7 +1,9 @@
-import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
+import { useMemo } from 'react';
+import { localizeText as __translateUiText, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
 import { Link } from 'react-router-dom';
 import { Icon } from '../components/Icon.jsx';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
+import { buildWebPageJsonLd } from '../utils/seo.js';
 
 // Mirrors BUSINESS_REQUIREMENTS.md §19 (content rules) and §18 (report reasons and actions).
 const RULES = [
@@ -60,9 +62,29 @@ const OUTCOMES = [
 ];
 
 export function CommunityRulesPage() {
+  const { locale } = useLocale();
+  const rulesDescription = 'Những quy tắc giúp Bếp Nhà là nơi chia sẻ công thức an toàn, tử tế và đáng tin cậy.';
+  const rulesJsonLd = useMemo(
+    () => buildWebPageJsonLd({
+      origin: window.location.origin,
+      path: '/quy-tac-cong-dong',
+      name: 'Quy tắc cộng đồng | Bếp Nhà',
+      description: rulesDescription,
+      locale,
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Quy tắc cộng đồng', path: '/quy-tac-cong-dong' },
+      ],
+    }),
+    [locale],
+  );
+
   useDocumentMeta({
     title: 'Quy tắc cộng đồng | Bếp Nhà',
-    description: 'Những quy tắc giúp Bếp Nhà là nơi chia sẻ công thức an toàn, tử tế và đáng tin cậy.',
+    description: rulesDescription,
+    keywords: 'quy tắc cộng đồng Bếp Nhà, hướng dẫn đăng công thức, bản quyền ảnh món ăn',
+    url: `${window.location.origin}/quy-tac-cong-dong`,
+    jsonLd: rulesJsonLd,
   });
 
   return (

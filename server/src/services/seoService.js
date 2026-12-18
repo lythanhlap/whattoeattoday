@@ -14,8 +14,27 @@ function escapeXml(value) {
     .replaceAll("'", '&apos;');
 }
 
+function buildBilingualUrlEntries({ viUrl, lastmod, changefreq, priority }) {
+  const enUrl = `${viUrl}?lang=en`;
+  const alternates = [
+    { hreflang: 'vi', href: viUrl },
+    { hreflang: 'en', href: enUrl },
+    { hreflang: 'x-default', href: viUrl },
+  ];
+  return [
+    { loc: viUrl, lastmod, changefreq, priority, alternates },
+    { loc: enUrl, lastmod, changefreq, priority, alternates },
+  ];
+}
+
 function urlset(entries) {
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.map((entry) => `  <url><loc>${escapeXml(entry.loc)}</loc><lastmod>${entry.lastmod}</lastmod><changefreq>${entry.changefreq}</changefreq><priority>${entry.priority}</priority></url>`).join('\n')}\n</urlset>\n`;
+  const lines = entries.map((entry) => {
+    const links = (entry.alternates || [])
+      .map((alt) => `<xhtml:link rel="alternate" hreflang="${escapeXml(alt.hreflang)}" href="${escapeXml(alt.href)}"/>`)
+      .join('');
+    return `  <url><loc>${escapeXml(entry.loc)}</loc>${links}<lastmod>${entry.lastmod}</lastmod><changefreq>${entry.changefreq}</changefreq><priority>${entry.priority}</priority></url>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${lines.join('\n')}\n</urlset>\n`;
 }
 
 async function loadEntries() {
@@ -37,11 +56,27 @@ async function loadEntries() {
     }),
   ]);
 
+  const today = new Date().toISOString().slice(0, 10);
   const staticUrls = ['/', '/cong-thuc', '/thu-thach', '/tu-lanh', '/quy-tac-cong-dong', '/gioi-thieu'];
   const entries = [
-    ...staticUrls.map((path) => ({ loc: `${base}${path}`, lastmod: new Date().toISOString().slice(0, 10), changefreq: 'daily', priority: path === '/' ? '1.0' : '0.8' })),
-    ...recipes.map((recipe) => ({ loc: `${base}/cong-thuc/${encodeURIComponent(recipe.slug)}`, lastmod: recipe.updatedAt.toISOString().slice(0, 10), changefreq: 'weekly', priority: '0.7' })),
-    ...challenges.map((challenge) => ({ loc: `${base}/thu-thach/${challenge.id}`, lastmod: challenge.updatedAt.toISOString().slice(0, 10), changefreq: 'weekly', priority: '0.6' })),
+    ...staticUrls.flatMap((path) => buildBilingualUrlEntries({
+      viUrl: `${base}${path}`,
+      lastmod: today,
+      changefreq: 'daily',
+      priority: path === '/' ? '1.0' : '0.8',
+    })),
+    ...recipes.flatMap((recipe) => buildBilingualUrlEntries({
+      viUrl: `${base}/cong-thuc/${encodeURIComponent(recipe.slug)}`,
+      lastmod: recipe.updatedAt.toISOString().slice(0, 10),
+      changefreq: 'weekly',
+      priority: '0.7',
+    })),
+    ...challenges.flatMap((challenge) => buildBilingualUrlEntries({
+      viUrl: `${base}/thu-thach/${challenge.id}`,
+      lastmod: challenge.updatedAt.toISOString().slice(0, 10),
+      changefreq: 'weekly',
+      priority: '0.6',
+    })),
   ];
   sitemapCache = { expiresAt: Date.now() + SITEMAP_CACHE_TTL_MS, entries };
   return entries;
@@ -70,5 +105,22 @@ export function clearSitemapCache() {
 
 export function buildRobots() {
   const base = env.publicSiteUrl.replace(/\/$/, '');
-  return `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /moderation\nDisallow: /tai-khoan\nSitemap: ${base}/sitemap.xml\n`;
+  return [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /moderation',
+    'Disallow: /bien-tap',
+    'Disallow: /tai-khoan',
+    'Disallow: /feed',
+    'Disallow: /thong-bao',
+    'Disallow: /dang-nhap',
+    'Disallow: /dang-ky',
+    'Disallow: /cong-thuc-moi',
+    'Disallow: /cong-thuc/*/chinh-sua',
+    'Disallow: /cong-thuc/*/nau',
+    'Disallow: /api/',
+    `Sitemap: ${base}/sitemap.xml`,
+    '',
+  ].join('\n');
 }

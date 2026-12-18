@@ -35,6 +35,12 @@ const ENGLISH = new Map([
   ["Khám phá công thức", "Explore recipes"],
   ["Giới thiệu Bếp Nhà | Bếp Nhà", "About Bếp Nhà | Bếp Nhà"],
   ["Bếp Nhà giúp bạn tìm món, nấu theo từng bước và chia sẻ món đã nấu cùng cộng đồng.", "Bếp Nhà helps you find a dish, cook it step by step, and share what you made with the community."],
+  ["công thức nấu ăn, món Việt, món chay, eat clean, nấu ăn tại nhà, Bếp Nhà", "Vietnamese recipes, home cooking, vegetarian recipes, healthy meals, step-by-step cooking, Bếp Nhà"],
+  ["tìm công thức nấu ăn, lọc theo nguyên liệu, món chay, eat clean, không gluten, Bếp Nhà", "recipe search, filter by ingredient, vegetarian dishes, eat clean, gluten-free recipes, Bếp Nhà"],
+  ["nấu từ tủ lạnh, gợi ý món ăn theo nguyên liệu, tận dụng thực phẩm, Bếp Nhà", "cook from fridge, pantry recipe finder, search by ingredients on hand, Bếp Nhà"],
+  ["thử thách nấu ăn, cộng đồng bếp nhà, thi nấu ăn online, Bếp Nhà", "cooking challenges, home cooking community, recipe contest, Bếp Nhà"],
+  ["giới thiệu Bếp Nhà, cộng đồng công thức nấu ăn Việt Nam, chế độ nấu từng bước", "about Bếp Nhà, Vietnamese recipe community, step-by-step cooking mode, cooksnap"],
+  ["quy tắc cộng đồng Bếp Nhà, hướng dẫn đăng công thức, bản quyền ảnh món ăn", "Bếp Nhà community rules, recipe posting guidelines, food photo copyright"],
   ["Mở nắp nồi, bắt đầu bữa ngon", "Lift the lid, start something delicious"],
   ["Tham gia cộng đồng", "Join the community"],
   ["Tìm công thức", "Find recipes"],
@@ -1292,8 +1298,20 @@ export function setActiveLocaleForTest(locale) {
   if (SUPPORTED_LOCALES.includes(locale)) activeLocale = locale;
 }
 
+export function readLocaleFromSearch(search) {
+  if (!search) return null;
+  const lang = new URLSearchParams(search).get('lang')?.trim().toLowerCase();
+  if (!lang) return null;
+  if (lang === 'vi' || lang.startsWith('vi-')) return 'vi';
+  if (lang === 'en' || lang.startsWith('en-')) return 'en';
+  return null;
+}
+
 function detectLocale() {
   if (typeof window === 'undefined') return 'vi';
+  const queryLocale = readLocaleFromSearch(window.location.search);
+  if (queryLocale) return queryLocale;
+
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (SUPPORTED_LOCALES.includes(saved)) return saved;
@@ -1308,6 +1326,16 @@ function detectLocale() {
   return firstSupported?.toLowerCase().startsWith('vi') ? 'vi' : 'en';
 }
 
+function syncLangQueryParam(nextLocale) {
+  if (typeof window === 'undefined' || typeof window.history?.replaceState !== 'function') return;
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('lang')) return;
+  if (nextLocale === 'en') url.searchParams.set('lang', 'en');
+  else url.searchParams.delete('lang');
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  window.history.replaceState(window.history.state, '', next);
+}
+
 export function LocaleProvider({ children }) {
   const [locale, setLocaleState] = useState(detectLocale);
   activeLocale = locale;
@@ -1316,6 +1344,7 @@ export function LocaleProvider({ children }) {
     if (!SUPPORTED_LOCALES.includes(nextLocale)) return;
     activeLocale = nextLocale;
     setLocaleState(nextLocale);
+    syncLangQueryParam(nextLocale);
     try {
       window.localStorage.setItem(STORAGE_KEY, nextLocale);
     } catch {
@@ -1326,6 +1355,18 @@ export function LocaleProvider({ children }) {
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const queryLocale = readLocaleFromSearch(window.location.search);
+      if (queryLocale && queryLocale !== activeLocale) {
+        activeLocale = queryLocale;
+        setLocaleState(queryLocale);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const value = useMemo(() => ({ locale, setLocale }), [locale, setLocale]);
   return createElement(LocaleContext.Provider, { value }, children);

@@ -1,5 +1,5 @@
-import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
-import { useCallback, useEffect, useState } from 'react';
+import { localizeText as __translateUiText, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { communityApi } from '../services/apiClient.js';
@@ -8,6 +8,7 @@ import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { optimizedImageUrl } from '../utils/image.js';
+import { buildWebPageJsonLd } from '../utils/seo.js';
 
 function UnavailableRecipe({ recipe }) {
   return (
@@ -25,14 +26,37 @@ function UnavailableRecipe({ recipe }) {
 }
 
 export function CollectionPage() {
-  const { id } = useParams(); const { accessToken } = useAuth();
+  const { id } = useParams(); const { locale } = useLocale(); const { accessToken } = useAuth();
   const [state, setState] = useState({ status: 'loading', collection: null, error: null });
   const load = useCallback(async () => { setState({ status: 'loading', collection: null, error: null }); try { const result = await communityApi.getCollection(id, accessToken); setState({ status: 'success', collection: result.collection, error: null }); } catch (error) { setState({ status: error.code === 'COLLECTION_NOT_FOUND' ? 'not-found' : 'error', collection: null, error }); } }, [accessToken, id]);
   useEffect(() => { load(); }, [load]);
+  const isIndexableCollection = state.status === 'success' && state.collection?.visibility === 'PUBLIC';
+  const collectionDescription = state.collection?.description || (state.collection
+    ? `Các món ăn được lưu bởi ${state.collection.owner?.profile?.displayName || state.collection.owner?.username}.`
+    : undefined);
+  const collectionJsonLd = useMemo(() => {
+    if (!isIndexableCollection || !state.collection) return null;
+    return buildWebPageJsonLd({
+      origin: window.location.origin,
+      path: `/bo-suu-tap/${state.collection.id}`,
+      type: 'CollectionPage',
+      name: state.collection.name,
+      description: collectionDescription,
+      locale,
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: state.collection.name, path: `/bo-suu-tap/${state.collection.id}` },
+      ],
+    });
+  }, [collectionDescription, isIndexableCollection, locale, state.collection]);
   useDocumentMeta({
     title: state.collection ? `${state.collection.name} | Bếp Nhà` : 'Bộ sưu tập | Bếp Nhà',
-    description: state.collection?.description || undefined,
-    noindex: state.status !== 'success' || state.collection?.visibility !== 'PUBLIC',
+    description: collectionDescription,
+    url: `${window.location.origin}/bo-suu-tap/${encodeURIComponent(id || '')}`,
+    image: state.collection?.coverImage?.secureUrl,
+    imageAlt: state.collection ? `Ảnh đại diện bộ sưu tập ${state.collection.name}` : undefined,
+    jsonLd: collectionJsonLd,
+    noindex: !isIndexableCollection,
   });
   if (state.status === 'loading') return <LoadingState label="Đang tải bộ sưu tập..." />;
   if (state.status === 'not-found') return <NotFoundState />;

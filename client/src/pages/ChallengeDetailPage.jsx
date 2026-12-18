@@ -1,5 +1,5 @@
-import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
-import { useCallback, useEffect, useState } from 'react';
+import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState, NotFoundState } from '../features
 import { challengeApi, recipeApi, uploadImageToCloudinary } from '../services/apiClient.js';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { optimizedImageUrl } from '../utils/image.js';
+import { buildWebPageJsonLd } from '../utils/seo.js';
 
 const STATUS_LABELS = {
   DRAFT: 'Bản nháp',
@@ -43,6 +44,7 @@ function toIso(value) {
 
 export function ChallengeDetailPage() {
   const { id } = useParams();
+  const { locale } = useLocale();
   const { user, accessToken } = useAuth();
   const [state, setState] = useState({ status: 'loading', challenge: null, error: null });
   const [recipes, setRecipes] = useState([]);
@@ -75,12 +77,31 @@ export function ChallengeDetailPage() {
   }, [accessToken]);
 
   const challenge = state.challenge;
+  const isIndexableChallenge = state.status === 'success' && Boolean(challenge) && !['DRAFT', 'ARCHIVED'].includes(challenge.status);
+  const challengeJsonLd = useMemo(() => {
+    if (!isIndexableChallenge || !challenge) return null;
+    return buildWebPageJsonLd({
+      origin: window.location.origin,
+      path: `/thu-thach/${challenge.id}`,
+      name: challenge.title,
+      description: challenge.description || 'Tham gia thử thách nấu ăn cùng cộng đồng Bếp Nhà.',
+      locale,
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Thử thách', path: '/thu-thach' },
+        { name: challenge.title, path: `/thu-thach/${challenge.id}` },
+      ],
+    });
+  }, [challenge, isIndexableChallenge, locale]);
+
   useDocumentMeta({
     title: challenge ? `${challenge.title} | Bếp Nhà` : 'Thử thách nấu ăn | Bếp Nhà',
     description: challenge?.description || 'Tham gia thử thách nấu ăn cùng cộng đồng Bếp Nhà.',
-    url: window.location.href,
+    url: `${window.location.origin}/thu-thach/${encodeURIComponent(id || '')}`,
     image: challenge?.bannerUrl,
-    noindex: state.status !== 'success' || ['DRAFT', 'ARCHIVED'].includes(challenge?.status),
+    imageAlt: challenge ? `Banner thử thách ${challenge.title}` : undefined,
+    jsonLd: challengeJsonLd,
+    noindex: !isIndexableChallenge,
   });
 
   if (state.status === 'loading') return <LoadingState label="Đang tải thử thách..." />;

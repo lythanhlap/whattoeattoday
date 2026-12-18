@@ -1,5 +1,5 @@
-import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
-import { useCallback, useEffect, useState } from 'react';
+import { localizeText as __translateUiText, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { communityApi } from '../services/apiClient.js';
@@ -8,6 +8,7 @@ import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { BadgeShelf } from '../features/profile/BadgeShelf.jsx';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { optimizedImageUrl } from '../utils/image.js';
+import { buildWebPageJsonLd } from '../utils/seo.js';
 
 function displayName(person) {
   return person?.profile?.displayName || person?.username || 'Thành viên';
@@ -15,6 +16,7 @@ function displayName(person) {
 
 export function ProfilePage() {
   const { username } = useParams();
+  const { locale } = useLocale();
   const { accessToken, user } = useAuth();
   const [state, setState] = useState({ status: 'loading', profile: null, followers: [], following: [], error: null });
   const [busy, setBusy] = useState(false);
@@ -48,11 +50,31 @@ export function ProfilePage() {
   };
 
   const profile = state.profile;
+  const profileDescription = profile?.profile?.bio || `Công thức và ảnh đã nấu của ${profile?.username || 'thành viên'} trên Bếp Nhà.`;
+  const profileJsonLd = useMemo(() => {
+    if (state.status !== 'success' || !profile) return null;
+    return buildWebPageJsonLd({
+      origin: window.location.origin,
+      path: `/nguoi-dung/${encodeURIComponent(profile.username)}`,
+      type: 'ProfilePage',
+      name: `${displayName(profile)} (@${profile.username})`,
+      description: profileDescription,
+      locale,
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: displayName(profile), path: `/nguoi-dung/${encodeURIComponent(profile.username)}` },
+      ],
+    });
+  }, [locale, profile, profileDescription, state.status]);
+
   useDocumentMeta({
     title: profile ? `${displayName(profile)} (@${profile.username}) | Bếp Nhà` : 'Hồ sơ thành viên | Bếp Nhà',
-    description: profile?.profile?.bio || `Công thức và ảnh đã nấu của ${profile?.username || 'thành viên'} trên Bếp Nhà.`,
-    url: window.location.href,
+    description: profileDescription,
+    url: `${window.location.origin}/nguoi-dung/${encodeURIComponent(profile?.username || username || '')}`,
+    image: profile?.profile?.avatarUrl,
+    imageAlt: profile ? `Ảnh đại diện của ${displayName(profile)}` : undefined,
     type: 'profile',
+    jsonLd: profileJsonLd,
     noindex: state.status !== 'success',
   });
 

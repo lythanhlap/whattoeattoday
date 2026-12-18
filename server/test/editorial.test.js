@@ -298,7 +298,13 @@ test('member updates profile, changes password and receives a sitemap entry', as
   await prisma.recipe.update({ where: { id: recipe.id }, data: { status: 'PUBLISHED', visibility: 'PUBLIC', publishedAt: new Date() } });
   const sitemap = await request(app).get('/sitemap.xml');
   assert.equal(sitemap.status, 200);
+  assert.match(sitemap.headers['cache-control'] || '', /max-age=300/);
   assert.match(sitemap.text, new RegExp(recipe.slug));
+  assert.match(sitemap.text, new RegExp(`${recipe.slug}\\?lang=en`));
+  assert.match(sitemap.text, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
+  assert.match(sitemap.text, /<xhtml:link rel="alternate" hreflang="vi"/);
+  assert.match(sitemap.text, /<xhtml:link rel="alternate" hreflang="en"/);
+  assert.match(sitemap.text, /<xhtml:link rel="alternate" hreflang="x-default"/);
   assert.match(sitemap.text, /<urlset/);
   assert.match(sitemap.text, /\/quy-tac-cong-dong</);
   assert.match(sitemap.text, /\/tu-lanh</);
@@ -306,6 +312,9 @@ test('member updates profile, changes password and receives a sitemap entry', as
   const robots = await request(app).get('/robots.txt');
   assert.equal(robots.status, 200);
   assert.match(robots.text, /Sitemap:/);
+  assert.match(robots.text, /Disallow: \/bien-tap/);
+  assert.match(robots.text, /Disallow: \/cong-thuc\/\*\/nau/);
+  assert.match(robots.text, /Disallow: \/api\//);
   const sitemapPage = await request(app).get('/sitemap-1.xml');
   assert.equal(sitemapPage.status, 200);
   assert.match(sitemapPage.text, /<urlset/);
