@@ -1,11 +1,11 @@
 services:
   - type: web
-    name: bepnha-production
+    name: bepnha-vn
     runtime: node
     region: singapore
     plan: free
-    branch: ops/render-production
-    autoDeployTrigger: "off"
+    branch: main
+    autoDeployTrigger: commit
     buildCommand: npm ci --include=dev && npm run prisma:generate && npm run build
     startCommand: node server/scripts/render-production.mjs
     healthCheckPath: /api/v1/health
