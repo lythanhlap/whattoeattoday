@@ -13,6 +13,7 @@ COPY server/prisma server/prisma
 RUN npm run prisma:generate --workspace server
 
 COPY --chown=node:node server/src server/src
+COPY --chown=node:node server/scripts server/scripts
 
 ENV NODE_ENV=production
 ENV PORT=3000
