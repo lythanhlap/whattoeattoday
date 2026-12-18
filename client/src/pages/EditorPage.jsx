@@ -42,7 +42,7 @@ export function EditorPage() {
       <section className="editor-page">
         <h1>{__translateUiText("Khu vực biên tập")}</h1>
         <p>{__translateUiText("Bạn cần quyền biên tập viên để truy cập trang này.")}</p>
-        <Link className="primary-button button-link" to="/">{__translateUiText("Về trang chủ")}</Link>
+        <Link className="primary-button button-link" to="/trang-chu">{__translateUiText("Về trang chủ")}</Link>
       </section>
     );
   }

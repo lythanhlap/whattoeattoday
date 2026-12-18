@@ -188,7 +188,7 @@ export function HomePage() {
   useDocumentMeta({
     title: 'Bếp Nhà — Cộng đồng công thức nấu ăn',
     description: 'Khám phá công thức món Việt, món chay, eat clean và chia sẻ món ngon của riêng bạn.',
-    url: window.location.origin,
+    url: `${window.location.origin}/trang-chu`,
   });
 
   // Sections above the target load after the first render and push it down,

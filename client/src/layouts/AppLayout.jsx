@@ -74,7 +74,7 @@ export function AppLayout() {
 
       <header className="site-header" ref={headerRef}>
         <div className="site-header-inner">
-          <Link className="brand" to="/" aria-label={__translateUiText("Bếp Nhà - trang chủ")}>
+          <Link className="brand" to="/trang-chu" aria-label={__translateUiText("Bếp Nhà - trang chủ")}>
             <span className="brand-mark" aria-hidden="true"><Icon name="chef" size={22} /></span>
             <span className="brand-text">
               <span className="brand-name">{__translateUiText("Bếp Nhà")}</span>
@@ -206,7 +206,7 @@ export function AppLayout() {
       <footer className="site-footer">
         <div className="footer-inner">
           <div className="footer-brand">
-            <Link className="brand" to="/">
+            <Link className="brand" to="/trang-chu">
               <span className="brand-mark" aria-hidden="true"><Icon name="chef" size={22} /></span>
               <span className="brand-text">
                 <span className="brand-name">{__translateUiText("Bếp Nhà")}</span>
@@ -231,6 +231,7 @@ export function AppLayout() {
           </div>
           <div className="footer-column">
             <h2>{__translateUiText("Về Bếp Nhà")}</h2>
+            <Link to="/">{__translateUiText("Giới thiệu")}</Link>
             <Link to="/quy-tac-cong-dong">{__translateUiText("Quy tắc cộng đồng")}</Link>
             <p className="footer-note">{__translateUiText("Nội dung do cộng đồng đóng góp. Hãy tôn trọng bản quyền và ghi rõ nguồn ảnh.")}</p>
           </div>

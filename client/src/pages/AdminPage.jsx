@@ -38,7 +38,7 @@ export function AdminPage() {
       <section className="admin-page">
         <h1>{__translateUiText("Quản trị hệ thống")}</h1>
         <p>{__translateUiText("Bạn cần quyền quản trị viên để truy cập trang này.")}</p>
-        <Link className="primary-button button-link" to="/">{__translateUiText("Về trang chủ")}</Link>
+        <Link className="primary-button button-link" to="/trang-chu">{__translateUiText("Về trang chủ")}</Link>
       </section>
     );
   }

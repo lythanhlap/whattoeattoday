@@ -31,6 +31,7 @@ Bếp Nhà is a responsive community website for discovering, saving, sharing, a
 - Search recipe titles, descriptions, ingredients, categories, and tags in Vietnamese with or without diacritics.
 - Search suggestions, pagination, and sorting by newest, popularity, or Cooksnap activity.
 - Filters for category, tags, cooking time, ingredients, dietary preferences, and recipes with Cooksnaps.
+- Visitors enter at `/` (formerly `/gioi-thieu`) and select “Khám phá” to reach the home page at `/trang-chu`. The landing page tells the discover → cook → Cooksnap loop with interactive phở bò, bún chả and cơm tấm examples, a direct link to bánh xèo and reduced motion support. Each visit attempts autoplay. Muting applies for the current visit. When the browser blocks playback, a hint invites the visitor to tap anywhere to start the music. On phones, the illustration adapts to the space above the recipe controls, search stays visible above the keyboard, and rotation preserves the current scene. Manual scenes use a soft instrumental loop and kitchen sounds, while autoplay uses the original 18-second film audio. Its community link opens `/gioi-thieu/cong-dong` with public recipe, challenge, category, and tag data.
 - Homepage sections for featured, recent, vegetarian, eat-clean, popular, and most-saved recipes, trending searches, and editorial banners.
 
 ### Community

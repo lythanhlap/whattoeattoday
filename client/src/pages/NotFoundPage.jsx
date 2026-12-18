@@ -7,7 +7,7 @@ export function NotFoundPage() {
       <p className="eyebrow">404</p>
       <h1 id="not-found-title">{__translateUiText("Không tìm thấy trang")}</h1>
       <p className="lead">{__translateUiText("Đường dẫn bạn truy cập không tồn tại hoặc nội dung đã được gỡ.")}</p>
-      <Link className="primary-button button-link" to="/">{__translateUiText("Về trang chủ")}</Link>
+      <Link className="primary-button button-link" to="/trang-chu">{__translateUiText("Về trang chủ")}</Link>
     </section>
   );
 }

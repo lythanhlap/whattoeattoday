@@ -231,7 +231,7 @@ export function PantryPage() {
       </div>
 
       <p className="pantry-footer">
-        {__translateUiText("Chưa biết nấu gì?")} <Link to="/#hom-nay-nau-gi">{__translateUiText("Để Bếp Nhà chọn giúp một món")}</Link>
+        {__translateUiText("Chưa biết nấu gì?")} <Link to="/trang-chu#hom-nay-nau-gi">{__translateUiText("Để Bếp Nhà chọn giúp một món")}</Link>
       </p>
     </section>
   );
