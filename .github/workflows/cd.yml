@@ -119,6 +119,8 @@ jobs:
           cache-to: type=gha,mode=max,scope=cd-worker
 
   deploy:
+    # Render tracks dev directly and waits for the GitHub checks on each push.
+    if: github.event_name == 'workflow_dispatch'
     name: Deploy to ${{ needs.publish-images.outputs.target_env }}
     needs: publish-images
     runs-on: ubuntu-latest

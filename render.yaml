@@ -37,7 +37,7 @@ services:
     dockerCommand: node server/scripts/start-production.mjs
     region: singapore
     plan: free
-    autoDeployTrigger: "off"
+    autoDeployTrigger: checksPass
     healthCheckPath: /api/v1/health/ready
     envVars:
       - key: NODE_ENV
@@ -86,7 +86,7 @@ services:
   - type: web
     name: bepnha-web
     runtime: static
-    autoDeployTrigger: "off"
+    autoDeployTrigger: checksPass
     buildCommand: npm ci && npm run build
     staticPublishPath: ./client/dist
     envVars:
