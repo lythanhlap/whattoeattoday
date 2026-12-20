@@ -212,19 +212,15 @@ GitHub Actions automates verification, container publishing to GitHub Container 
 
 - **Continuous Integration (`.github/workflows/ci.yml`):** Runs on Pull Requests targeting `dev` or `main` and pushes to main and feature branches. Validates Prisma schema, ESLint (`client` + `server`), client unit/i18n tests, production Vite build, `npm audit --omit=dev --audit-level=critical` (summarizing any high advisories), full server + Redis integration tests against fresh `postgres:16-alpine` and `redis:7-alpine` containers, and smoke-builds all three Dockerfiles.
 - **Continuous Delivery & Deployment (`.github/workflows/cd.yml`):**
-  - Pushes to **`dev`** run the full CI gate, publish `ghcr.io/<owner>/<repo>/{server,client,worker}` tagged `sha-<12chars>` and `staging`, and deploy to the **`staging`** GitHub Environment.
+  - Pushes to **`dev`** run the full CI gate, publish `ghcr.io/<owner>/<repo>/{server,client,worker}` tagged `sha-<12chars>` and `staging`, and let Render deploy the API and web client once GitHub checks pass. The hook and SSH job is reserved for manual dispatch.
   - Pushes to **`main`** run CI and trigger the production Render service directly. Do not configure a second production deploy hook.
 
 ### Deploy on Render (recommended)
 
 1. In the Render Dashboard, choose **New → Blueprint**, connect this GitHub repository, and apply `render.yaml` (defaults to Render Free Tier in `singapore` for `bepnha-postgres`, `bepnha-redis`, `bepnha-api`, and `bepnha-web`; upgrade to `starter` / `basic-256mb` and uncomment `bepnha-media-cleanup` for production without sleep or 30-day Postgres expiry).
 2. Review `CORS_ORIGIN`, `PUBLIC_SITE_URL`, and optional Cloudinary credentials on `bepnha-api` (Render automatically generates strong `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values). If Render assigns a suffixed hostname to `bepnha-api` or `bepnha-web`, update `CORS_ORIGIN` / `PUBLIC_SITE_URL` on `bepnha-api` and the `/api/*`, `/sitemap*`, and `/robots.txt` rewrite rules on `bepnha-web` under **Redirects/Rewrites**.
-3. Keep Render auto-deploy off for both staging services. After CI and image publication, the workflow sends the tested commit SHA to both Git-backed services. The readiness check tests availability and may still see the previous revision during a rollout. Verify the live commit in Render for both services.
-4. Copy the **Deploy Hook** URLs from Render (**Service → Settings → Deploy Hook**) into your GitHub Environments (`staging` for `dev` only):
-   - `RENDER_SERVER_DEPLOY_HOOK_URL` (API service; applies `prisma migrate deploy` before serving requests)
-   - `RENDER_CLIENT_DEPLOY_HOOK_URL` (Static Site)
-   - `RENDER_WORKER_DEPLOY_HOOK_URL` (optional; cleanup cron job once enabled on a paid plan)
-   - Optional environment variables: `PUBLIC_SITE_URL` (enables post-deploy `/api/v1/health/ready` smoke check in CD) and `RENDER_USE_GHCR_IMAGE=true` (if your Render services pull prebuilt `runtime: image` containers from GHCR instead of building via `render.yaml`).
+3. Keep the `bepnha-staging` Blueprint synced to `dev`. Both Git-backed services use `autoDeployTrigger: checksPass`. No deploy hook or Render API key is required for pushes.
+4. Confirm that both services show the merged commit as live and that `/api/v1/health/ready` on the staging website returns HTTP 200. A passing GitHub workflow alone does not confirm that Render finished deploying.
 
 ### Self-hosted VPS setup (optional alternative)
 
