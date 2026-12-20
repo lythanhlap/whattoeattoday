@@ -1,0 +1,36 @@
+# Dependencies & build outputs
+node_modules
+**/node_modules
+client/dist
+coverage
+.vite
+
+# Git & CI/editor metadata
+.git
+.github
+.cursor
+.vscode
+.idea
+
+# Local environment & secret files (never bake secrets into Docker images)
+.env
+.env.*
+server/.env
+server/.env.*
+client/.env
+client/.env.*
+!*.env.example
+!.env.production.example
+
+# Logs, tests & planning docs
+*.log
+npm-debug.log*
+server/test
+docs
+PROJECT_PROGRESS*.md
+BUSINESS_REQUIREMENTS.md
+VIBECODING.md
+IMPLEMENTATION_CHECKLIST.md
+I18N_ROADMAP.md
+AGENTS.md
+README_u.md

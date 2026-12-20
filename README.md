@@ -238,6 +238,10 @@ Editorial banners    /banners, /editorial/banners
 *Built to support a welcoming cooking community with useful recipes and trustworthy content.*
 
 
+## Continuous integration
+
+GitHub Actions checks pushes to main and feature branches, plus pull requests to dev or main. CI validates Prisma, lint, client tests and build, production dependencies, PostgreSQL and Redis integration tests, Compose and three Docker builds. Render deploys main independently. The dev branch runs CI through its staging CD workflow.
+
 ## Render production
 
 The [Bếp Nhà production site](https://whattoeattoday-app.onrender.com) runs on Render Free in Singapore. Render deploys every push to `main`, including merged pull requests. Check the deployed commit and health in Render after each release. To roll back application changes, revert the merge on `main` and verify that the previous code supports the current database schema. The settings in `render.production.yaml` document the standalone service. Do not apply the template on top of an existing service.
