@@ -2,7 +2,7 @@ name: CD (GHCR & Render / Staging / Production Deploy)
 
 on:
   push:
-    branches: [dev, main]
+    branches: [dev]
   workflow_dispatch:
     inputs:
       target_environment:

@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [dev, main]
   push:
-    branches-ignore: [dev, main]
+    branches-ignore: [dev]
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -135,30 +135,32 @@ jobs:
     needs: [quality-and-client, server-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: server
+            dockerfile: Dockerfile.server
+          - target: client
+            dockerfile: Dockerfile.client
+          - target: worker
+            dockerfile: Dockerfile.worker
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate production Docker Compose config
+      - name: Validate Docker Compose configuration
+        if: matrix.target == 'server'
         run: |
-          cp .env.production.example .env.ci.check
-          docker compose -f docker-compose.prod.yml --env-file .env.ci.check config --quiet
-          rm -f .env.ci.check
+          docker compose -f docker-compose.yml config --quiet
+          if [[ -f docker-compose.prod.yml ]]; then
+            docker compose -f docker-compose.prod.yml --env-file .env.production.example config --quiet
+          fi
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
       - name: Smoke-build server, client, and worker images
-        strategy:
-          fail-fast: true
-          matrix:
-            include:
-              - target: server
-                dockerfile: Dockerfile.server
-              - target: client
-                dockerfile: Dockerfile.client
-              - target: worker
-                dockerfile: Dockerfile.worker
         uses: docker/build-push-action@v6
         with:
           context: .
