@@ -149,6 +149,13 @@ jobs:
           GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
           GHCR_USERNAME: ${{ github.repository_owner }}
         run: |
+          if [[ "$TARGET_ENV" == staging && -z "$DEPLOY_HOST" ]]; then
+            if [[ -z "$RENDER_SERVER_DEPLOY_HOOK_URL" || -z "$RENDER_CLIENT_DEPLOY_HOOK_URL" ]]; then
+              echo "::error::Both API and web Render hooks must be set in the staging environment."
+              exit 1
+            fi
+          fi
+
           trigger_render_hook() {
             local label="$1"
             local hook_url="$2"
@@ -166,6 +173,10 @@ jobs:
               local sep="&"
               [[ "${hook_url}" != *"?"* ]] && sep="?"
               curl -fsS -X POST "${hook_url}${sep}imgURL=${encoded_image}" >/dev/null
+            elif [[ "$TARGET_ENV" == staging && "$RENDER_USE_GHCR_IMAGE" != true ]]; then
+              local separator='?'
+              if [[ "$hook_url" == *"?"* ]]; then separator='&'; fi
+              curl -fsS --connect-timeout 10 --max-time 45 -X POST "${hook_url}${separator}ref=${GITHUB_SHA}" >/dev/null
             else
               curl -fsS -X POST "${hook_url}" >/dev/null
             fi

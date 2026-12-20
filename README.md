@@ -219,7 +219,8 @@ GitHub Actions automates verification, container publishing to GitHub Container 
 
 1. In the Render Dashboard, choose **New → Blueprint**, connect this GitHub repository, and apply `render.yaml` (defaults to Render Free Tier in `singapore` for `bepnha-postgres`, `bepnha-redis`, `bepnha-api`, and `bepnha-web`; upgrade to `starter` / `basic-256mb` and uncomment `bepnha-media-cleanup` for production without sleep or 30-day Postgres expiry).
 2. Review `CORS_ORIGIN`, `PUBLIC_SITE_URL`, and optional Cloudinary credentials on `bepnha-api` (Render automatically generates strong `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values). If Render assigns a suffixed hostname to `bepnha-api` or `bepnha-web`, update `CORS_ORIGIN` / `PUBLIC_SITE_URL` on `bepnha-api` and the `/api/*`, `/sitemap*`, and `/robots.txt` rewrite rules on `bepnha-web` under **Redirects/Rewrites**.
-3. Copy the **Deploy Hook** URLs from Render (**Service → Settings → Deploy Hook**) into your GitHub Environments (`staging` for `dev` only):
+3. Keep Render auto-deploy off for both staging services. After CI and image publication, the workflow sends the tested commit SHA to both Git-backed services. The readiness check tests availability and may still see the previous revision during a rollout. Verify the live commit in Render for both services.
+4. Copy the **Deploy Hook** URLs from Render (**Service → Settings → Deploy Hook**) into your GitHub Environments (`staging` for `dev` only):
    - `RENDER_SERVER_DEPLOY_HOOK_URL` (API service; applies `prisma migrate deploy` before serving requests)
    - `RENDER_CLIENT_DEPLOY_HOOK_URL` (Static Site)
    - `RENDER_WORKER_DEPLOY_HOOK_URL` (optional; cleanup cron job once enabled on a paid plan)
