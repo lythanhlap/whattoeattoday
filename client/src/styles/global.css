@@ -3568,6 +3568,29 @@ body.cook-mode-active { overflow: hidden; }
 
 /* ---- tools, step navigation, resume ---- */
 
+.cook-assistant {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 1rem;
+  border: 1px solid var(--green);
+  border-radius: var(--radius-lg);
+  background: var(--paper-soft);
+}
+.cook-assistant-options { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.cook-assistant-options button { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+.cook-realtime { padding: 0.9rem; border: 1px solid var(--green); border-radius: 1rem; background: var(--paper); min-width: 0; }
+.cook-realtime small, .cook-caption { width: 100%; line-height: 1.5; overflow-wrap: anywhere; }
+.cook-realtime [role="status"] { font-size: 0.85rem; font-weight: 600; color: var(--green-deep); }
+.cook-assistant label { font-weight: 700; color: var(--green-deep); }
+.cook-assistant .cook-ai-consent { display: inline-flex; flex-flow: row nowrap; align-items: center; gap: 0.55rem; min-height: 2.75rem; cursor: pointer; }
+.cook-assistant .cook-ai-consent input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--green); }
+#cook-feedback:not(:empty) { border-left: 3px solid var(--green); padding: 0.55rem 0.8rem; background: var(--paper); line-height: 1.5; }
+.cook-assistant input { min-width: 0; padding: 0.7rem; font: inherit; border: 1px solid var(--muted); border-radius: 0.6rem; }
+.cook-assistant [role="status"] { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.cook-assistant button:disabled { opacity: 0.6; cursor: default; }
+
 .cook-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .cook-tool {
   display: inline-flex;

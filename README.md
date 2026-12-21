@@ -145,6 +145,12 @@ package.json            npm workspaces and root scripts
 
 Health endpoints: `GET /api/v1/health` (liveness), `GET /api/v1/health/ready` (database and optional Redis readiness), and `GET /api/v1/health/redis`.
 
+### Cooking assistant
+
+On Render staging, set `COOKING_ASSISTANT_ENABLED=true`, `COOKING_VOICE_ENABLED=true`, `COOKING_OPENAI_ENABLED=true`, `COOKING_REALTIME_ENABLED=true` and a positive `COOKING_OPENAI_DAILY_LIMIT` on the API server. Set `OPENAI_API_KEY` as a server secret and apply the Prisma migrations. Set `VITE_COOKING_ASSISTANT_ENABLED=true` and `VITE_COOKING_VOICE_ENABLED=true` on the frontend before building it.
+
+Open a public recipe with cooking steps and select **Nấu cùng AI**. Enable **Hỏi OpenAI** before sending a text question. Sign in and select **Kết nối giọng nói** under OpenAI Realtime for a voice call. The frontend stops the microphone on disconnect or after five minutes.
+
 ### Pantry photo analysis
 
 Apply the Prisma migrations before enabling photo analysis. Set `PANTRY_IMAGE_ANALYSIS_ENABLED=true`, set `OPENAI_API_KEY` on the API server, and restart it. The default `PANTRY_IMAGE_DAILY_LIMIT` is 30 requests per UTC day. A missing key, disabled flag, or zero daily limit hides the photo controls. The existing manual pantry search remains available.

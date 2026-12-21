@@ -48,19 +48,30 @@ export function assertProductionEnv(rawEnv = process.env) {
 if (process.env.NODE_ENV === 'test') assertTestDatabase(process.env.DATABASE_URL);
 if (process.env.NODE_ENV === 'production') assertProductionEnv(process.env);
 
-function readPantryImageDailyLimit(raw) {
-  if (raw === undefined) return 30;
+function readLimit(raw, fallback, name) {
+  if (raw === undefined) return fallback;
   const value = Number(raw);
-  if (!Number.isInteger(value) || value < 0 || value > 1000000) throw new Error('Invalid pantry image limit');
+  if (!Number.isInteger(value) || value < 0 || value > 1000000) throw new Error(`Invalid ${name} limit`);
   return value;
 }
 
+const cookingLimit = (raw, fallback) => readLimit(raw, fallback, 'cooking');
+
 export const env = {
+  cookingOpenAI: process.env.COOKING_OPENAI_ENABLED === 'true',
+  cookingRealtime: process.env.COOKING_REALTIME_ENABLED === 'true',
+  openAIDailyLimit: cookingLimit(process.env.COOKING_OPENAI_DAILY_LIMIT, 0),
+  cookingSessionLimit: cookingLimit(process.env.COOKING_SESSION_LIMIT, 20),
+  cookingDailyLimit: cookingLimit(process.env.COOKING_DAILY_LIMIT, 1000),
+  cookingMetrics: process.env.COOKING_METRICS_ENABLED === 'true',
+  cookingCommands: process.env.COOKING_COMMANDS_ENABLED !== 'false',
+  cookingVoice: process.env.COOKING_VOICE_ENABLED === 'true',
+  cookingAssistant: process.env.COOKING_ASSISTANT_ENABLED === 'true',
   openAIKey: process.env.OPENAI_API_KEY?.trim(),
   appEnv: process.env.APP_ENV,
   pantryImageUnlimited: process.env.PANTRY_IMAGE_UNLIMITED === 'true',
   pantryImageAnalysis: process.env.PANTRY_IMAGE_ANALYSIS_ENABLED === 'true',
-  pantryImageDailyLimit: readPantryImageDailyLimit(process.env.PANTRY_IMAGE_DAILY_LIMIT),
+  pantryImageDailyLimit: readLimit(process.env.PANTRY_IMAGE_DAILY_LIMIT, 30, 'pantry image'),
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT || 3000),
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),

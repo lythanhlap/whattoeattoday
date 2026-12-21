@@ -1,3 +1,4 @@
+import { clearCookingSessions } from '../../utils/cookSession.js';
 import { localizeValue as __translateUiValue, useLocale } from '../../lib/locale.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi } from '../../services/apiClient.js';
@@ -11,6 +12,25 @@ export function AuthProvider({ children }) {
   const [error, setError] = useState(null);
   const accessTokenRef = useRef(null);
   const refreshPromiseRef = useRef(null);
+
+  const previousOwner = useRef(undefined);
+  const ownerKey = 'bepnha.cook-owner';
+  useEffect(() => {
+    if (status === 'loading' || status === 'submitting') return;
+    const owner = user?.id ?? null;
+    let previous = previousOwner.current;
+    try {
+      // A full reload between accounts loses the React ref, but not this tab's marker.
+      if (previous === undefined) {
+        const saved = window.sessionStorage.getItem(ownerKey);
+        if (saved !== null) previous = saved || null;
+      }
+      if (owner || !error) window.sessionStorage.setItem(ownerKey, owner ?? '');
+    } catch { /* Storage is optional. */ }
+    if (!owner && error) return;
+    if (previous !== undefined && owner !== previous) clearCookingSessions(previous);
+    previousOwner.current = owner;
+  }, [status, user?.id, error]);
 
   const applySession = useCallback((session) => {
     accessTokenRef.current = session?.accessToken || null;

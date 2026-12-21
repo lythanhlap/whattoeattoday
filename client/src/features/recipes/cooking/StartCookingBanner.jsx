@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { canAssist } from './assistant.js';
 import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../../../lib/locale.js';
 import { Icon } from '../../../components/Icon.jsx';
 
@@ -38,6 +39,13 @@ export function StartCookingBanner({ recipe, servings }) {
         </span>
         <Icon name="arrow-right" size={18} />
       </Link>
+      {canAssist(recipe) && (
+        <Link className="cook-start-button button-link" to={`/cong-thuc/${recipe.slug}/nau`}
+          state={{ ...linkState, assistant: true }}>
+          <Icon name="sparkles" size={18} />
+          <strong>{__translateUiText('Nấu cùng AI')}</strong>
+        </Link>
+      )}
     </section>
   );
 }

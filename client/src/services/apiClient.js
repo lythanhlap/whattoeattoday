@@ -37,6 +37,19 @@ export async function apiRequest(path, options = {}) {
   return includeMeta ? payload : payload?.data;
 }
 
+export const cookingAssistantApi = {
+  realtime: (input, signal, accessToken) => apiRequest('/cooking-assistant/realtime', {
+    method: 'POST', signal, accessToken, body: JSON.stringify(input),
+  }),
+  event: (input) => apiRequest('/cooking-assistant/events', {
+    method: 'POST', body: JSON.stringify(input), keepalive: true,
+  }).catch(() => {}),
+  capabilities: (signal) => apiRequest('/cooking-assistant/capabilities', { signal }),
+  turn: (input, signal) => apiRequest('/cooking-assistant/turns', {
+    method: 'POST', body: JSON.stringify(input), signal, includeMeta: true,
+  }),
+};
+
 export const authApi = {
   register: (input) => apiRequest('/auth/register', { method: 'POST', body: JSON.stringify(input) }),
   login: (input) => apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(input) }),

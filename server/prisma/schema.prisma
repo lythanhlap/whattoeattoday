@@ -7,6 +7,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model CookingProviderUsage {
+  day   DateTime @id @db.Date
+  calls Int
+}
+
 enum UserRole {
   USER
   EDITOR
