@@ -9,8 +9,11 @@ const instructions = [
   'Return at most 15 short, common Vietnamese ingredient names for matching against a Vietnamese recipe catalog.',
   'Use one ingredient per name, without brand names, quantities, or preparation notes.',
   'Before listing elongated green produce, compare cucumber, wax gourd, zucchini, and other squashes using visible surface texture, shape, rind, and any cut face.',
-  'Use "dưa leo" for cucumber (dưa chuột), and "bí đao" for wax gourd only with positive cues such as a pale waxy bloom or a thick rind around dense white flesh.',
-  'Cucumbers can be large, yellowing, or mottled. Those features alone do not indicate a squash. If the available cues do not distinguish them, omit the item.',
+  'For a whole wax gourd, look for a pale waxy bloom or matte gray-green skin; whole cucumbers can be large, yellowing, or mottled and are often speckled or bumpy.',
+  'For a cut fruit, inspect the flesh and seed cavity before naming it. A broad band of opaque white flesh around a small central seed cavity supports wax gourd, even if the exposed peel is green and thin.',
+  'Pale green or translucent flesh and a proportionally broad, watery seed core support cucumber. A cross-section with green peel and visible seeds alone is inconclusive.',
+  'Return "dưa leo" for cucumber (dưa chuột) and "bí đao" for wax gourd. Require positive visual cues for either name. If the available cues do not distinguish them, omit the item.',
+  'Use "ớt" for fresh hot chili regardless of color. Keep bell peppers ("ớt chuông") and chili powder ("bột ớt") distinct.',
   'Omit uncertain, hidden, and non-food objects. Return an empty list if no ingredient is clear.',
   'Do not infer freshness, expiry, allergens, or whether food is safe to eat.',
 ].join(' ');

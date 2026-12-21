@@ -71,7 +71,9 @@ test('guest photo analysis forwards one sanitized image and normalizes ingredien
     assert.equal(input.model, 'gpt-5.4-mini');
     assert.equal(input.store, false);
     assert.equal(input.reasoning.effort, 'low');
-    assert.match(input.instructions, /Use "dưa leo" for cucumber.*"bí đao" for wax gourd/);
+    assert.match(input.instructions, /Return "dưa leo" for cucumber.*"bí đao" for wax gourd/);
+    assert.match(input.instructions, /opaque white flesh around a small central seed cavity supports wax gourd/);
+    assert.match(input.instructions, /Use "ớt" for fresh hot chili regardless of color/);
     assert.match(input.instructions, /If the available cues do not distinguish them, omit the item/);
     assert.equal(input.text.format.strict, true);
     const photo = input.input[0].content[0];
