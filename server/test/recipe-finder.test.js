@@ -139,6 +139,28 @@ test('pantry search matches whole words across punctuation and keeps pattern cha
   assert.deepEqual(phrase.body.data.find((item) => item.id === chili.id)?.pantryMatch.matched, ['Tỏi,(ớt xanh)']);
 });
 
+test('generic chili leaves bell pepper missing even when other ingredients match', async () => {
+  const tomato = `Cà chua ${ZQ}`;
+  const bellPepper = 'Ớt chuông xanh';
+  const soup = await createRecipe(author, `Súp lạnh ${suffix}`, [tomato, bellPepper]);
+  const mixed = await createRecipe(author, `Ớt trộn ${suffix}`, [tomato, 'Ớt chuông xanh, ớt đỏ']);
+
+  const chili = await pantry({ items: `${ZQ},OT` });
+  assert.equal(chili.status, 200);
+  assert.deepEqual(chili.body.data.find(({ id }) => id === soup.id)?.pantryMatch, {
+    matchedCount: 1, missingCount: 1, matched: [tomato], missing: [bellPepper],
+  });
+  assert.deepEqual(chili.body.data.find(({ id }) => id === mixed.id)?.pantryMatch.missing, []);
+
+  const ready = await pantry({ items: `${ZQ},ớt`, maxMissing: 0 });
+  assert.equal(ready.status, 200);
+  assert.equal(ready.body.data.some(({ id }) => id === soup.id), false);
+
+  const bell = await pantry({ items: `${ZQ},ot chuong`, maxMissing: 0 });
+  assert.equal(bell.status, 200);
+  assert.deepEqual(bell.body.data.find(({ id }) => id === soup.id)?.pantryMatch.matched, [tomato, bellPepper]);
+});
+
 test('pantry search never returns non-public recipes', async () => {
   const marker = `zhidden${suffix}`;
   const visible = await createRecipe(author, `Hiện ${suffix}`, [marker]);

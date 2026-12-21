@@ -29,9 +29,14 @@ export async function findRecipesByPantry({ items, includeStaples = true, maxMis
   const rows = await prisma.$queryRaw(Prisma.sql`
     WITH ingredient_patterns AS MATERIALIZED (
       SELECT '(^|[^[:alnum:]])' ||
-        regexp_replace(immutable_unaccent(term), '([[:punct:]])', ${REGEX_ESCAPED_MATCH}, 'g') ||
+        regexp_replace(term, '([[:punct:]])', ${REGEX_ESCAPED_MATCH}, 'g') ||
+        -- Generic chili matches fresh chili names and skips the bell pepper compound.
+        CASE WHEN term = 'ot' THEN '(?![[:space:]-]+chuong($|[^[:alnum:]]))' ELSE '' END ||
         '($|[^[:alnum:]])' AS pattern
-      FROM unnest(${items}::text[]) AS terms(term)
+      FROM (
+        SELECT lower(immutable_unaccent(term)) AS term
+        FROM unnest(${items}::text[]) AS terms(term)
+      ) AS normalized_terms
     ),
     ingredient_hits AS (
       SELECT ri."recipeId",
