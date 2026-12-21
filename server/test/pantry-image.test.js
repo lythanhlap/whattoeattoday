@@ -25,10 +25,10 @@ function analyze(body = jpeg, mime = 'image/jpeg') {
   return request(app).post(`${base}/analyze-image`).set('Content-Type', mime).send(body);
 }
 
-function completed(items, waxGourdEvidence = 'none') {
+function completed(items, { cucumberEvidence = 'none', waxGourdEvidence = 'none' } = {}) {
   return Response.json({
     status: 'completed',
-    output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify({ items, waxGourdEvidence }) }] }],
+    output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify({ items, cucumberEvidence, waxGourdEvidence }) }] }],
   });
 }
 
@@ -70,13 +70,11 @@ test('guest photo analysis forwards one sanitized image and normalizes ingredien
   const provider = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, 'https://api.openai.com/v1/responses');
     const input = JSON.parse(options.body);
-    assert.equal(input.model, 'gpt-5.4-mini');
+    assert.equal(input.model, 'gpt-5.4');
     assert.equal(input.store, false);
-    assert.equal(input.reasoning.effort, 'medium');
-    assert.match(input.instructions, /Return "dưa leo" for cucumber.*"bí đao" for wax gourd/);
-    assert.match(input.instructions, /opaque white flesh around a small central seed cavity supports wax gourd/);
-    assert.match(input.instructions, /Use "ớt" for fresh hot chili regardless of color/);
-    assert.match(input.instructions, /If the available cues do not distinguish them, omit the item/);
+    assert.equal(input.reasoning.effort, 'low');
+    assert.match(input.instructions, /Mature field cucumbers.*yellow skin/);
+    assert.deepEqual(input.text.format.schema.required, ['items', 'cucumberEvidence', 'waxGourdEvidence']);
     assert.equal(input.text.format.strict, true);
     const photo = input.input[0].content[0];
     assert.equal(photo.type, 'input_image');
@@ -84,23 +82,33 @@ test('guest photo analysis forwards one sanitized image and normalizes ingredien
     assert.equal(image.includes(Buffer.from('JFIF')), false);
     assert.equal(image.includes(Buffer.from('GPS metadata')), false);
     assert.equal(image.subarray(0, 2).toString('hex'), 'ffd8');
-    return completed(['  Trứng  gà ', 'trứng gà', 'Dưa leo', 'Bí đao'], 'opaque_white_flesh_small_seed_core');
+    return completed(['  Trứng  gà ', 'trứng gà'], {
+      cucumberEvidence: 'translucent_flesh_and_seeds',
+      waxGourdEvidence: 'opaque_white_flesh_small_seed_core',
+    });
   });
   const comment = Buffer.from('GPS metadata');
   const frame = Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xfe, 0, comment.length + 2]), comment, jpeg.subarray(2)]);
   const result = await analyze(frame);
   assert.equal(result.status, 200);
   assert.equal(result.headers['cache-control'], 'no-store');
-  assert.deepEqual(result.body, { data: { items: ['Trứng gà', 'Dưa leo', 'Bí đao'] }, meta: {}, error: null });
+  assert.deepEqual(result.body, { data: { items: ['Trứng gà', 'dưa leo', 'bí đao'] }, meta: {}, error: null });
   assert.equal(provider.mock.callCount(), 1);
   assert.equal(await usage(), 1);
 });
 
-test('an unsupported wax gourd label is removed without changing other recognized items', async (t) => {
-  t.mock.method(globalThis, 'fetch', async () => completed(['Dưa leo', 'Bí xanh', 'bí đao', 'Cà chua']));
+test('whole cucumber evidence adds the missed ingredient and excludes unsupported wax gourd labels', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => completed(['Bí xanh', 'bí đao', 'Cà chua'], { cucumberEvidence: 'whole_shape_and_skin' }));
   const response = await analyze();
   assert.equal(response.status, 200);
-  assert.deepEqual(response.body.data.items, ['Dưa leo', 'Cà chua']);
+  assert.deepEqual(response.body.data.items, ['Cà chua', 'dưa leo']);
+});
+
+test('wax gourd evidence keeps genuine wax gourd and excludes unsupported cucumber labels', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => completed(['Dưa chuột'], { waxGourdEvidence: 'opaque_white_flesh_small_seed_core' }));
+  const response = await analyze();
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.data.items, ['bí đao']);
 });
 
 test('invalid, oversized, and compressed requests are rejected before the provider or quota', async (t) => {
