@@ -23,10 +23,10 @@ function analyze(body = jpeg, mime = 'image/jpeg') {
   return request(app).post(`${base}/analyze-image`).set('Content-Type', mime).send(body);
 }
 
-function completed(items) {
+function completed(items, waxGourdEvidence = 'none') {
   return Response.json({
     status: 'completed',
-    output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify({ items }) }] }],
+    output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify({ items, waxGourdEvidence }) }] }],
   });
 }
 
@@ -70,7 +70,7 @@ test('guest photo analysis forwards one sanitized image and normalizes ingredien
     const input = JSON.parse(options.body);
     assert.equal(input.model, 'gpt-5.4-mini');
     assert.equal(input.store, false);
-    assert.equal(input.reasoning.effort, 'low');
+    assert.equal(input.reasoning.effort, 'medium');
     assert.match(input.instructions, /Return "dưa leo" for cucumber.*"bí đao" for wax gourd/);
     assert.match(input.instructions, /opaque white flesh around a small central seed cavity supports wax gourd/);
     assert.match(input.instructions, /Use "ớt" for fresh hot chili regardless of color/);
@@ -82,7 +82,7 @@ test('guest photo analysis forwards one sanitized image and normalizes ingredien
     assert.equal(image.includes(Buffer.from('JFIF')), false);
     assert.equal(image.includes(Buffer.from('GPS metadata')), false);
     assert.equal(image.subarray(0, 2).toString('hex'), 'ffd8');
-    return completed(['  Trứng  gà ', 'trứng gà', 'Dưa leo', 'Bí đao']);
+    return completed(['  Trứng  gà ', 'trứng gà', 'Dưa leo', 'Bí đao'], 'opaque_white_flesh_small_seed_core');
   });
   const comment = Buffer.from('GPS metadata');
   const frame = Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xfe, 0, comment.length + 2]), comment, jpeg.subarray(2)]);
@@ -92,6 +92,13 @@ test('guest photo analysis forwards one sanitized image and normalizes ingredien
   assert.deepEqual(result.body, { data: { items: ['Trứng gà', 'Dưa leo', 'Bí đao'] }, meta: {}, error: null });
   assert.equal(provider.mock.callCount(), 1);
   assert.equal(await usage(), 1);
+});
+
+test('an unsupported wax gourd label is removed without changing other recognized items', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => completed(['Dưa leo', 'Bí xanh', 'bí đao', 'Cà chua']));
+  const response = await analyze();
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.data.items, ['Dưa leo', 'Cà chua']);
 });
 
 test('invalid, oversized, and compressed requests are rejected before the provider or quota', async (t) => {
