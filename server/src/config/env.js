@@ -48,7 +48,17 @@ export function assertProductionEnv(rawEnv = process.env) {
 if (process.env.NODE_ENV === 'test') assertTestDatabase(process.env.DATABASE_URL);
 if (process.env.NODE_ENV === 'production') assertProductionEnv(process.env);
 
+function readPantryImageDailyLimit(raw) {
+  if (raw === undefined) return 30;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 0 || value > 1000000) throw new Error('Invalid pantry image limit');
+  return value;
+}
+
 export const env = {
+  openAIKey: process.env.OPENAI_API_KEY?.trim(),
+  pantryImageAnalysis: process.env.PANTRY_IMAGE_ANALYSIS_ENABLED === 'true',
+  pantryImageDailyLimit: readPantryImageDailyLimit(process.env.PANTRY_IMAGE_DAILY_LIMIT),
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT || 3000),
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),

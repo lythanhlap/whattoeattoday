@@ -145,6 +145,16 @@ package.json            npm workspaces and root scripts
 
 Health endpoints: `GET /api/v1/health` (liveness), `GET /api/v1/health/ready` (database and optional Redis readiness), and `GET /api/v1/health/redis`.
 
+### Pantry photo analysis
+
+Apply the Prisma migrations before enabling photo analysis. Set `PANTRY_IMAGE_ANALYSIS_ENABLED=true`, set `OPENAI_API_KEY` on the API server, and restart it. The default `PANTRY_IMAGE_DAILY_LIMIT` is 30 requests per UTC day. A missing key, disabled flag, or zero daily limit hides the photo controls. The existing manual pantry search remains available.
+
+The browser converts one photo into a JPEG of at most 750 KiB with a maximum side of 1,600 px. `POST /api/v1/recipes/pantry/analyze-image` accepts raw `image/jpeg` and returns `data.items`, an array of up to 15 Vietnamese ingredient names. Both guests and members can use the API. It limits each IP to 5 requests per 10 minutes and reserves the shared daily allowance atomically, including requests that time out.
+
+The app sends the image to OpenAI only after the user clicks Analyze. It strips metadata and processes the image in memory. OpenAI's API data controls apply to the copy sent for analysis. [OpenAI API data controls](https://developers.openai.com/api/docs/guides/your-data)
+
+Start on staging with a small daily limit. Use a photo of known ingredients to verify recognition and recipe matching. Check the `pantry-image` log entries for response codes and latency. To roll back the feature, set `PANTRY_IMAGE_ANALYSIS_ENABLED=false` and restart the API. Docker Compose reads the settings from the production environment file. For Render, add these settings to the API service environment.
+
 If the API cannot listen on port 3000 (`EADDRINUSE` or `EACCES`), another process is using it or the OS reserves it; on Windows, Hyper-V/WinNAT can reserve ranges that include 3000 or 5432 (`netsh int ipv4 show excludedportrange protocol=tcp`). Set `PORT` in `server/.env` and `VITE_API_BASE_URL` in `client/.env` to a free port such as 4000, or set `POSTGRES_PORT` (for Docker Compose) and update the port in `DATABASE_URL` when 5432 is reserved.
 
 Tests use a separate `recipe_community_test` database (see `server/test.env`); `npm test` applies migrations to it first and refuses to run against a database whose name does not end in `_test`.
@@ -244,7 +254,7 @@ Authentication       /auth/register, /auth/login, /auth/refresh, /auth/logout,
                      /auth/logout-all, /auth/me, /auth/change-password
 Recipes              /recipes, /recipes/suggestions, /recipes/:slug,
                      /recipes/:id/publish, /recipes/:id/view
-Recipe finder        /recipes/pantry, /recipes/random
+Recipe finder        /recipes/pantry, /recipes/random, /recipes/pantry/analysis-capabilities, /recipes/pantry/analyze-image
 Search and SEO       /categories, /tags, /trending-keywords, /sitemap.xml,
                      /sitemap-:page.xml, /robots.txt
 Bookmarks            /recipes/:id/bookmark, /me/bookmarks

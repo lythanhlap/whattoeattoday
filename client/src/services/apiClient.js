@@ -86,12 +86,19 @@ export const taxonomyApi = {
 };
 
 export const recipeFinderApi = {
-  pantry: ({ items = [], staples = true, maxMissing, page = 1, limit = 12 } = {}) => {
+  pantry: ({ items = [], staples = true, maxMissing, page = 1, limit = 12, signal } = {}) => {
     const params = new URLSearchParams({ items: items.join(','), page: String(page), limit: String(limit) });
     if (!staples) params.set('staples', 'false');
     if (maxMissing !== undefined && maxMissing !== null) params.set('maxMissing', String(maxMissing));
-    return apiRequest(`/recipes/pantry?${params.toString()}`, { includeMeta: true });
+    return apiRequest(`/recipes/pantry?${params.toString()}`, { includeMeta: true, signal });
   },
+  pantryAnalysisCapabilities: (signal) => apiRequest('/recipes/pantry/analysis-capabilities', { signal }),
+  analyzePantryImage: (image, signal) => apiRequest('/recipes/pantry/analyze-image', {
+    method: 'POST',
+    body: image,
+    headers: { 'Content-Type': 'image/jpeg' },
+    signal,
+  }),
   random: ({ maxTime, categoryId, diet, exclude = [] } = {}) => {
     const params = new URLSearchParams();
     if (maxTime) params.set('maxTime', String(maxTime));

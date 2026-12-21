@@ -574,3 +574,10 @@ model RecipeRating {
   @@index([recipeId])
   @@map("recipe_ratings")
 }
+
+model PantryImageUsage {
+  day   DateTime @id @db.Date
+  calls Int
+
+  @@map("pantry_image_usage")
+}

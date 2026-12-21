@@ -2,6 +2,7 @@ import { localizeText as __translateUiText, localizeValue as __translateUiValue,
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/Icon.jsx';
+import { PantryPhoto } from '../features/recipes/PantryPhoto.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { EmptyState, ErrorState, SkeletonGrid } from '../features/recipes/RecipeStates.jsx';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
@@ -47,6 +48,7 @@ export function PantryPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const inputRef = useRef(null);
+  const moreRequest = useRef(null);
 
   const pantryDescription = 'Nhập nguyên liệu đang có, Bếp Nhà gợi ý những món bạn nấu được ngay.';
   const pantryJsonLd = useMemo(
@@ -74,21 +76,27 @@ export function PantryPage() {
   });
 
   useEffect(() => {
+    setLoadingMore(false);
     if (!itemsKey) {
       setResult({ status: 'idle', items: [], meta: null, error: null });
       return undefined;
     }
-    let cancelled = false;
+    const request = new AbortController();
     setResult((current) => ({ ...current, status: 'loading', error: null }));
     recipeFinderApi.pantry({
       items: itemsKey.split(','),
       staples,
       maxMissing: missingParam === '' ? undefined : Number(missingParam),
       limit: PAGE_SIZE,
+      signal: request.signal,
     })
-      .then((payload) => { if (!cancelled) setResult({ status: 'success', items: payload.data, meta: payload.meta, error: null }); })
-      .catch((error) => { if (!cancelled) setResult({ status: 'error', items: [], meta: null, error }); });
-    return () => { cancelled = true; };
+      .then((payload) => { if (!request.signal.aborted) setResult({ status: 'success', items: payload.data, meta: payload.meta, error: null }); })
+      .catch((error) => { if (!request.signal.aborted) setResult({ status: 'error', items: [], meta: null, error }); });
+    return () => {
+      request.abort();
+      moreRequest.current?.abort();
+      moreRequest.current = null;
+    };
   }, [itemsKey, staples, missingParam, reloadKey]);
 
   const updateParams = (changes) => {
@@ -127,7 +135,9 @@ export function PantryPage() {
   };
 
   const loadMore = async () => {
-    if (!result.meta || loadingMore) return;
+    if (!result.meta || moreRequest.current) return;
+    const request = new AbortController();
+    moreRequest.current = request;
     setLoadingMore(true);
     try {
       const payload = await recipeFinderApi.pantry({
@@ -136,12 +146,18 @@ export function PantryPage() {
         maxMissing: missingParam === '' ? undefined : Number(missingParam),
         page: result.meta.page + 1,
         limit: PAGE_SIZE,
+        signal: request.signal,
       });
-      setResult((current) => ({ ...current, items: [...current.items, ...payload.data], meta: payload.meta }));
+      if (!request.signal.aborted) {
+        setResult((current) => ({ ...current, items: [...current.items, ...payload.data], meta: payload.meta }));
+      }
     } catch (error) {
-      setNotice(error.message || 'Không thể tải thêm. Vui lòng thử lại.');
+      if (!request.signal.aborted) setNotice(error.message || 'Không thể tải thêm. Vui lòng thử lại.');
     } finally {
-      setLoadingMore(false);
+      if (moreRequest.current === request) {
+        moreRequest.current = null;
+        setLoadingMore(false);
+      }
     }
   };
 
@@ -159,6 +175,11 @@ export function PantryPage() {
       </div>
 
       <div className="pantry-panel">
+        <PantryPhoto items={items} onApply={(nextItems) => {
+          setNotice('');
+          setItems(nextItems);
+          inputRef.current?.focus();
+        }} />
         <form className="pantry-input" onSubmit={submitDraft} onClick={() => inputRef.current?.focus()}>
           <Icon name="utensils" size={20} />
           <ul className="pantry-chips" aria-label={__translateUiText("Nguyên liệu đang có")}>

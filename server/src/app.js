@@ -6,6 +6,7 @@ import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { healthRoutes } from './routes/healthRoutes.js';
 import { authRoutes } from './routes/authRoutes.js';
 import { recipeRoutes } from './routes/recipeRoutes.js';
+import { pantryImageRoutes } from './routes/pantryImageRoutes.js';
 import { taxonomyRoutes } from './routes/taxonomyRoutes.js';
 import { communityRoutes } from './routes/communityRoutes.js';
 import { adminRoutes } from './routes/adminRoutes.js';
@@ -23,6 +24,7 @@ export function createApp() {
     app.set('trust proxy', env.trustProxy);
   }
   app.use(cors({ origin: env.corsOrigin, credentials: true }));
+  app.use('/api/v1/recipes/pantry', pantryImageRoutes);
   app.use(express.json());
   app.use(cookieParser());
   app.get('/sitemap.xml', sitemapController);
