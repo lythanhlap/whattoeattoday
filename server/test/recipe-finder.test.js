@@ -108,7 +108,7 @@ test('pantry search treats staples as on hand unless turned off, and supports ma
   assert.deepEqual(recipe.pantryMatch.missing, ['Muối', 'Đường']);
 });
 
-test('pantry search ignores accents and case, and treats LIKE wildcards literally', async () => {
+test('pantry search ignores accents and case, and treats pattern characters literally', async () => {
   const accented = await createRecipe(author, `Trứng chiên ${suffix}`, [`Trứng ${ZQ}ă`]);
 
   const plain = await pantry({ items: `TRUNG ${ZQ.toUpperCase()}A` });
@@ -118,6 +118,25 @@ test('pantry search ignores accents and case, and treats LIKE wildcards literall
   const wildcard = await pantry({ items: '%%' });
   assert.equal(wildcard.status, 200);
   assert.equal(wildcard.body.meta.total, 0);
+});
+
+test('pantry search matches whole words across punctuation and keeps pattern characters literal', async () => {
+  const chili = await createRecipe(author, `Ớt tươi ${suffix}`, ['Tỏi,(ớt xanh)']);
+  const flour = await createRecipe(author, `Bột ${suffix}`, ['Bột idli pha sẵn']);
+  const literal = await createRecipe(author, `Ký tự ${suffix}`, [`${ZQ}(_%%.*) gia vị`]);
+
+  const response = await pantry({ items: 'OT', limit: 24 });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.data.find((item) => item.id === chili.id)?.pantryMatch.matched, ['Tỏi,(ớt xanh)']);
+  assert.equal(response.body.data.some((item) => item.id === flour.id), false);
+
+  const exact = await pantry({ items: `${ZQ}(_%%.*)` });
+  assert.equal(exact.status, 200);
+  assert.deepEqual(exact.body.data.map((item) => item.id), [literal.id]);
+
+  const phrase = await pantry({ items: 'Ớt xanh' });
+  assert.equal(phrase.status, 200);
+  assert.deepEqual(phrase.body.data.find((item) => item.id === chili.id)?.pantryMatch.matched, ['Tỏi,(ớt xanh)']);
 });
 
 test('pantry search never returns non-public recipes', async () => {

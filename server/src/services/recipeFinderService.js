@@ -18,25 +18,29 @@ const publicRecipeWhere = Prisma.sql`
   AND u."deletedAt" IS NULL
 `;
 
-function escapeLike(value) {
-  return value.replace(/[\\%_]/g, '\\$&');
-}
+// Escape the normalized search term before placing it inside the two word boundaries.
+const REGEX_ESCAPED_MATCH = String.raw`\\\1`;
 
 export async function findRecipesByPantry({ items, includeStaples = true, maxMissing, page = 1, limit = 12 }) {
   const take = limit;
   const skip = (page - 1) * take;
-  const patterns = items.map((item) => `%${escapeLike(item)}%`);
   const staples = includeStaples ? PANTRY_STAPLES : [];
 
   const rows = await prisma.$queryRaw(Prisma.sql`
-    WITH ingredient_hits AS (
+    WITH ingredient_patterns AS MATERIALIZED (
+      SELECT '(^|[^[:alnum:]])' ||
+        regexp_replace(immutable_unaccent(term), '([[:punct:]])', ${REGEX_ESCAPED_MATCH}, 'g') ||
+        '($|[^[:alnum:]])' AS pattern
+      FROM unnest(${items}::text[]) AS terms(term)
+    ),
+    ingredient_hits AS (
       SELECT ri."recipeId",
         ri."displayName",
         ri."sortOrder",
         ri."isOptional",
         EXISTS (
-          SELECT 1 FROM unnest(${patterns}::text[]) AS p(pattern)
-          WHERE immutable_unaccent(ri."displayName") ILIKE immutable_unaccent(p.pattern)
+          SELECT 1 FROM ingredient_patterns
+          WHERE immutable_unaccent(ri."displayName") ~* ingredient_patterns.pattern
         ) AS has_item,
         EXISTS (
           SELECT 1 FROM unnest(${staples}::text[]) AS s(name)

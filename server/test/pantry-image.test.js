@@ -70,6 +70,9 @@ test('guest photo analysis forwards one sanitized image and normalizes ingredien
     const input = JSON.parse(options.body);
     assert.equal(input.model, 'gpt-5.4-mini');
     assert.equal(input.store, false);
+    assert.equal(input.reasoning.effort, 'low');
+    assert.match(input.instructions, /Use "dưa leo" for cucumber.*"bí đao" for wax gourd/);
+    assert.match(input.instructions, /If the available cues do not distinguish them, omit the item/);
     assert.equal(input.text.format.strict, true);
     const photo = input.input[0].content[0];
     assert.equal(photo.type, 'input_image');
@@ -77,14 +80,14 @@ test('guest photo analysis forwards one sanitized image and normalizes ingredien
     assert.equal(image.includes(Buffer.from('JFIF')), false);
     assert.equal(image.includes(Buffer.from('GPS metadata')), false);
     assert.equal(image.subarray(0, 2).toString('hex'), 'ffd8');
-    return completed(['  Trứng  gà ', 'trứng gà', 'Cà chua']);
+    return completed(['  Trứng  gà ', 'trứng gà', 'Dưa leo', 'Bí đao']);
   });
   const comment = Buffer.from('GPS metadata');
   const frame = Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xfe, 0, comment.length + 2]), comment, jpeg.subarray(2)]);
   const result = await analyze(frame);
   assert.equal(result.status, 200);
   assert.equal(result.headers['cache-control'], 'no-store');
-  assert.deepEqual(result.body, { data: { items: ['Trứng gà', 'Cà chua'] }, meta: {}, error: null });
+  assert.deepEqual(result.body, { data: { items: ['Trứng gà', 'Dưa leo', 'Bí đao'] }, meta: {}, error: null });
   assert.equal(provider.mock.callCount(), 1);
   assert.equal(await usage(), 1);
 });
