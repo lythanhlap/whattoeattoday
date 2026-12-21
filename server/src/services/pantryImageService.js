@@ -22,8 +22,12 @@ const instructions = [
   'Do not infer freshness, expiry, allergens, or whether food is safe to eat.',
 ].join(' ');
 
+export function isPantryImageUnlimited() {
+  return env.appEnv === 'staging' && env.pantryImageUnlimited;
+}
+
 export function pantryImageEnabled() {
-  return Boolean(env.pantryImageAnalysis && env.openAIKey && env.pantryImageDailyLimit > 0);
+  return Boolean(env.pantryImageAnalysis && env.openAIKey && (isPantryImageUnlimited() || env.pantryImageDailyLimit > 0));
 }
 
 export async function reservePantryImageCall(limit, db = prisma) {
@@ -70,7 +74,7 @@ export async function analyzePantryImage(image, signal) {
   }
   try {
     signal.throwIfAborted();
-    if (!await reservePantryImageCall(env.pantryImageDailyLimit)) {
+    if (!isPantryImageUnlimited() && !await reservePantryImageCall(env.pantryImageDailyLimit)) {
       const secondsPerDay = 86400;
       const retryAfterSeconds = secondsPerDay - Math.floor(Date.now() / 1000) % secondsPerDay;
       throw new PantryImageError(429, 'PANTRY_IMAGE_DAILY_LIMIT', 'Daily image analysis limit reached', { retryAfterSeconds });

@@ -1,10 +1,16 @@
 import express, { Router } from 'express';
 import { analyzePantryImageController, pantryAnalysisCapabilitiesController } from '../controllers/pantryImageController.js';
 import { rateLimit } from '../middlewares/rateLimit.js';
-import { pantryImageEnabled } from '../services/pantryImageService.js';
+import { isPantryImageUnlimited, pantryImageEnabled } from '../services/pantryImageService.js';
 import { MAX_PANTRY_IMAGE_BYTES, PantryImageError } from '../validators/pantryImageValidator.js';
 
 export const pantryImageRoutes = Router();
+const limitImageRequests = rateLimit({ max: 5, windowMs: 10 * 60_000 });
+
+function enforceImageRateLimit(request, response, next) {
+  if (isPantryImageUnlimited()) return next();
+  return limitImageRequests(request, response, next);
+}
 
 function noStore(_request, response, next) {
   response.set('Cache-Control', 'no-store');
@@ -43,7 +49,7 @@ pantryImageRoutes.post(
   '/analyze-image',
   noStore,
   trackAnalysis,
-  rateLimit({ max: 5, windowMs: 10 * 60_000 }),
+  enforceImageRateLimit,
   requireImage,
   express.raw({ type: 'image/jpeg', limit: MAX_PANTRY_IMAGE_BYTES, inflate: false }),
   analyzePantryImageController,

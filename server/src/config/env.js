@@ -57,6 +57,8 @@ function readPantryImageDailyLimit(raw) {
 
 export const env = {
   openAIKey: process.env.OPENAI_API_KEY?.trim(),
+  appEnv: process.env.APP_ENV,
+  pantryImageUnlimited: process.env.PANTRY_IMAGE_UNLIMITED === 'true',
   pantryImageAnalysis: process.env.PANTRY_IMAGE_ANALYSIS_ENABLED === 'true',
   pantryImageDailyLimit: readPantryImageDailyLimit(process.env.PANTRY_IMAGE_DAILY_LIMIT),
   nodeEnv: process.env.NODE_ENV || 'development',

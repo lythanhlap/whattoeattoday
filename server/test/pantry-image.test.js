@@ -14,6 +14,8 @@ const jpeg = Buffer.from(
 const app = createApp();
 const base = '/api/v1/recipes/pantry';
 const config = {
+  appEnv: env.appEnv,
+  pantryImageUnlimited: env.pantryImageUnlimited,
   pantryImageAnalysis: env.pantryImageAnalysis,
   pantryImageDailyLimit: env.pantryImageDailyLimit,
   openAIKey: env.openAIKey,
@@ -41,7 +43,7 @@ async function clearUsage() {
 
 before(() => assert.equal(env.nodeEnv, 'test'));
 beforeEach(async () => {
-  Object.assign(env, { pantryImageAnalysis: true, pantryImageDailyLimit: 30, openAIKey: 'test-provider-key' });
+  Object.assign(env, { appEnv: 'test', pantryImageUnlimited: false, pantryImageAnalysis: true, pantryImageDailyLimit: 30, openAIKey: 'test-provider-key' });
   await clearUsage();
 });
 after(async () => {
@@ -146,7 +148,7 @@ test('empty results succeed and unusable provider responses fail without leaking
 });
 
 test('concurrent guests cannot exceed the shared daily quota', async (t) => {
-  env.pantryImageDailyLimit = 2;
+  Object.assign(env, { appEnv: 'production', pantryImageUnlimited: true, pantryImageDailyLimit: 2 });
   const provider = t.mock.method(globalThis, 'fetch', async () => completed(['Cà chua']));
   const results = await Promise.all(Array.from({ length: 8 }, () => analyze()));
   assert.equal(results.filter(({ status }) => status === 200).length, 2);
@@ -162,6 +164,7 @@ test('concurrent guests cannot exceed the shared daily quota', async (t) => {
 
 test('the sixth request from the same IP is rejected before reserving another provider call', async (t) => {
   const previous = env.nodeEnv;
+  Object.assign(env, { appEnv: 'production', pantryImageUnlimited: true });
   env.nodeEnv = 'development'; // Exercise the normal limit instead of the expanded test limit.
   try {
     const provider = t.mock.method(globalThis, 'fetch', async () => completed([]));
@@ -172,6 +175,22 @@ test('the sixth request from the same IP is rejected before reserving another pr
     assert.ok(Number(limited.headers['retry-after']) > 0);
     assert.equal(provider.mock.callCount(), 5);
     assert.equal(await usage(), 5);
+  } finally {
+    env.nodeEnv = previous;
+  }
+});
+
+test('staging can bypass both photo limits with an explicit flag', async (t) => {
+  Object.assign(env, { appEnv: 'staging', pantryImageUnlimited: true, pantryImageDailyLimit: 0 });
+  const previous = env.nodeEnv;
+  env.nodeEnv = 'development';
+  try {
+    const provider = t.mock.method(globalThis, 'fetch', async () => completed(['Cà chua']));
+    const capability = await request(app).get(`${base}/analysis-capabilities`);
+    assert.equal(capability.body.data.enabled, true);
+    for (let index = 0; index < 6; index += 1) assert.equal((await analyze()).status, 200);
+    assert.equal(provider.mock.callCount(), 6);
+    assert.equal(await usage(), 0);
   } finally {
     env.nodeEnv = previous;
   }
