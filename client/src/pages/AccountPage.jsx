@@ -201,7 +201,6 @@ export function AccountPage() {
                     <li key={`${bookmark.userId}-${bookmark.recipeId}`}>
                       {bookmark.recipe.available === false ? (
                         <span className="saved-unavailable">
-                          {__translateUiValue((bookmark.recipe.title))}{' '}
                           <small className="status-pill">{__translateUiText("Không còn khả dụng")}</small>
                         </span>
                       ) : (
@@ -209,7 +208,7 @@ export function AccountPage() {
                       )}
                       <span>
                         {__translateUiValue((bookmark.collection?.name || 'Chưa phân loại'))}{__translateUiValue((' '))}
-                        <button className="icon-button" type="button" aria-label={__translateUiValue((`Bỏ lưu ${bookmark.recipe.title}`))} onClick={() => removeBookmark(bookmark.recipeId)}>{__translateUiText("×")}</button>
+                        <button className="icon-button" type="button" aria-label={bookmark.recipe.available === false ? __translateUiText("Bỏ lưu công thức") : __translateUiValue((`Bỏ lưu ${bookmark.recipe.title}`))} onClick={() => removeBookmark(bookmark.recipeId)}>{__translateUiText("×")}</button>
                       </span>
                     </li>
                   ))}

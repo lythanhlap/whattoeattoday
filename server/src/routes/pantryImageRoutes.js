@@ -5,7 +5,7 @@ import { isPantryImageUnlimited, pantryImageEnabled } from '../services/pantryIm
 import { MAX_PANTRY_IMAGE_BYTES, PantryImageError } from '../validators/pantryImageValidator.js';
 
 export const pantryImageRoutes = Router();
-const limitImageRequests = rateLimit({ max: 5, windowMs: 10 * 60_000 });
+const limitImageRequests = rateLimit({ scope: 'pantry-image', max: 5, windowMs: 10 * 60_000 });
 
 function enforceImageRateLimit(request, response, next) {
   if (isPantryImageUnlimited()) return next();

@@ -1,6 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { publicRecipeWhere, redactRecipeModeration } from '../utils/recipeVisibility.js';
 import { createNotification } from './notificationService.js';
+
+const publicCooksnapWhere = {
+  status: 'ACTIVE', deletedAt: null, author: { status: 'ACTIVE', deletedAt: null }, recipe: publicRecipeWhere,
+};
 function fail(message, code, statusCode) { const error = new Error(message); error.code = code; error.statusCode = statusCode; return error; }
 export async function follow(followerId, followingId) {
   if (followerId === followingId) throw fail('Cannot follow yourself', 'SELF_FOLLOW_FORBIDDEN', 422);
@@ -31,7 +36,6 @@ export async function follow(followerId, followingId) {
 }
 export async function unfollow(followerId, followingId) { await prisma.follow.deleteMany({ where: { followerId, followingId } }); }
 export async function getProfile(username, viewerId) {
-  const publicRecipeWhere = { status: 'PUBLISHED', visibility: 'PUBLIC', deletedAt: null, hiddenAt: null, author: { status: 'ACTIVE', deletedAt: null } };
   const profile = await prisma.user.findFirst({
     where: { username, status: 'ACTIVE', deletedAt: null },
     select: {
@@ -52,22 +56,19 @@ export async function getProfile(username, viewerId) {
       },
     }),
     prisma.cooksnap.findMany({
-      where: {
-        authorId: profile.id, status: 'ACTIVE', deletedAt: null,
-        recipe: { status: 'PUBLISHED', visibility: 'PUBLIC', deletedAt: null, hiddenAt: null, author: { status: 'ACTIVE', deletedAt: null } },
-      },
+      where: { authorId: profile.id, ...publicCooksnapWhere },
       orderBy: { createdAt: 'desc' },
       take: 12,
       select: { id: true, imageUrl: true, caption: true, createdAt: true, recipe: { select: { title: true, slug: true } } },
     }),
     prisma.collection.findMany({
-      where: { ownerId: profile.id, visibility: 'PUBLIC' },
+      where: { ownerId: profile.id, visibility: 'PUBLIC', owner: { status: 'ACTIVE', deletedAt: null } },
       orderBy: { updatedAt: 'desc' },
-      select: { id: true, name: true, description: true, coverImage: { select: { id: true, secureUrl: true, format: true } }, _count: { select: { bookmarks: true } } },
+      select: { id: true, name: true, description: true, coverImage: { select: { id: true, secureUrl: true, format: true } }, _count: { select: { bookmarks: { where: { recipe: publicRecipeWhere } } } } },
     }),
     viewerId && viewerId !== profile.id ? prisma.follow.findUnique({ where: { followerId_followingId: { followerId: viewerId, followingId: profile.id } }, select: { followerId: true } }) : null,
   ]);
-  return { ...profile, recipes, cooksnaps, collections, isFollowing: Boolean(isFollowing) };
+  return { ...profile, recipes: recipes.map(redactRecipeModeration), cooksnaps, collections, isFollowing: Boolean(isFollowing) };
 }
 
 export async function listProfileConnections(username, relation) {
@@ -130,11 +131,11 @@ export async function listFeed(userId, page = 1, limit = 20) {
   const cooksnapIds = rows.filter((row) => row.type === 'COOKSNAP').map((row) => row.id);
   const [recipes, cooksnaps] = await prisma.$transaction([
     prisma.recipe.findMany({
-      where: { id: { in: recipeIds } },
+      where: { id: { in: recipeIds }, ...publicRecipeWhere },
       include: { author: { select: { id: true, username: true, profile: { select: { displayName: true } } } }, category: true, coverImage: { select: { id: true, secureUrl: true } } },
     }),
     prisma.cooksnap.findMany({
-      where: { id: { in: cooksnapIds } },
+      where: { id: { in: cooksnapIds }, ...publicCooksnapWhere },
       include: { author: { select: { id: true, username: true, profile: { select: { displayName: true } } } }, recipe: { select: { id: true, title: true, slug: true } } },
     }),
   ]);
@@ -143,7 +144,7 @@ export async function listFeed(userId, page = 1, limit = 20) {
   const items = rows.flatMap((row) => {
     if (row.type === 'RECIPE') {
       const recipe = recipeById.get(row.id);
-      return recipe ? [{ type: 'RECIPE', createdAt: recipe.createdAt, recipe }] : [];
+      return recipe ? [{ type: 'RECIPE', createdAt: recipe.createdAt, recipe: redactRecipeModeration(recipe) }] : [];
     }
     const cooksnap = cooksnapById.get(row.id);
     return cooksnap ? [{ type: 'COOKSNAP', createdAt: cooksnap.createdAt, cooksnap }] : [];
@@ -151,8 +152,8 @@ export async function listFeed(userId, page = 1, limit = 20) {
 
   let total = rows[0]?.total ?? 0;
   if (!rows.length) {
-    const recipeWhere = { status: 'PUBLISHED', visibility: 'PUBLIC', deletedAt: null, hiddenAt: null, author: { status: 'ACTIVE', deletedAt: null }, ...(authorFilter ? { authorId: { in: authorFilter } } : {}) };
-    const cooksnapWhere = { status: 'ACTIVE', deletedAt: null, author: { status: 'ACTIVE', deletedAt: null }, recipe: { status: 'PUBLISHED', visibility: 'PUBLIC', deletedAt: null, hiddenAt: null, author: { status: 'ACTIVE', deletedAt: null } }, ...(authorFilter ? { authorId: { in: authorFilter } } : {}) };
+    const recipeWhere = { ...publicRecipeWhere, ...(authorFilter ? { authorId: { in: authorFilter } } : {}) };
+    const cooksnapWhere = { ...publicCooksnapWhere, ...(authorFilter ? { authorId: { in: authorFilter } } : {}) };
     const [recipeCount, cookSnapCount] = await prisma.$transaction([prisma.recipe.count({ where: recipeWhere }), prisma.cooksnap.count({ where: cooksnapWhere })]);
     total = recipeCount + cookSnapCount;
   }

@@ -3,6 +3,7 @@ import test, { after } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
+import { findRecipesByIdsInOrder } from '../src/services/recipeService.js';
 
 const app = createApp();
 const suffix = Date.now().toString().slice(-8);
@@ -98,19 +99,36 @@ test('editor review queue approves a pending recipe and notifies the author', as
   assert.equal(queue.status, 200);
   assert.equal(queue.body.data.some((item) => item.id === recipe.id), true);
 
-  const approved = await request(app).post(`/api/v1/moderation/recipes/${recipe.id}/review`).set('Authorization', `Bearer ${editor.token}`).send({ action: 'APPROVE' });
-  assert.equal(approved.status, 200);
+  const note = 'Ghi chú dành cho tác giả.';
+  const approve = () => request(app).post(`/api/v1/moderation/recipes/${recipe.id}/review`)
+    .set('Authorization', `Bearer ${editor.token}`).send({ action: 'APPROVE', note });
+  const approvals = await Promise.all([approve(), approve()]);
+  assert.deepEqual(approvals.map((result) => result.status).sort(), [200, 409]);
+  const approved = approvals.find((result) => result.status === 200);
   assert.equal(approved.body.data.recipe.status, 'PUBLISHED');
   assert.ok(approved.body.data.recipe.publishedAt);
+  assert.equal(approved.body.data.recipe.reviewNote, note);
 
   const publicList = await request(app).get('/api/v1/recipes').query({ q: `chờ duyệt ${suffix}` });
-  assert.equal(publicList.body.data.some((item) => item.id === recipe.id), true);
+  const publicMatch = publicList.body.data.find((item) => item.id === recipe.id);
+  assert.equal(publicMatch.id, recipe.id);
+  assert.equal(Object.hasOwn(publicMatch, 'reviewNote'), false);
+
+  const detailUrl = `/api/v1/recipes/${recipe.slug}`;
+  const publicDetail = await request(app).get(detailUrl).expect(200);
+  assert.equal(Object.hasOwn(publicDetail.body.data.recipe, 'reviewNote'), false);
+  const authorDetail = await request(app).get(detailUrl).set('Authorization', `Bearer ${member.token}`).expect(200);
+  assert.equal(authorDetail.body.data.recipe.reviewNote, note);
+
+  const profile = await request(app).get(`/api/v1/users/${member.username}`).expect(200);
+  const profileRecipe = profile.body.data.profile.recipes.find((item) => item.id === recipe.id);
+  assert.equal(Object.hasOwn(profileRecipe, 'reviewNote'), false);
 
   const notifications = await request(app).get('/api/v1/me/notifications').set('Authorization', `Bearer ${member.token}`);
-  assert.equal(notifications.body.data.some((item) => item.type === 'RECIPE_APPROVED'), true);
+  assert.equal(notifications.body.data.filter((item) => item.type === 'RECIPE_APPROVED').length, 1);
 
   const audit = await request(app).get('/api/v1/admin/audit-logs').set('Authorization', `Bearer ${admin.token}`);
-  assert.equal(audit.body.data.some((log) => log.action === 'RECIPE_APPROVED' && log.targetId === recipe.id), true);
+  assert.equal(audit.body.data.filter((log) => log.action === 'RECIPE_APPROVED' && log.targetId === recipe.id).length, 1);
 
   const editorEdit = await request(app).patch(`/api/v1/recipes/${recipe.id}`).set('Authorization', `Bearer ${editor.token}`).send({ description: 'Biên tập viên cập nhật mô tả.' });
   assert.equal(editorEdit.status, 200);
@@ -126,6 +144,7 @@ test('editor review queue approves a pending recipe and notifies the author', as
   const authorEdit = await request(app).patch(`/api/v1/recipes/${recipe.id}`).set('Authorization', `Bearer ${member.token}`).send({ description: 'Tác giả cập nhật mô tả.' });
   assert.equal(authorEdit.status, 200);
   assert.equal(authorEdit.body.data.recipe.status, 'PENDING_REVIEW');
+  assert.deepEqual(await findRecipesByIdsInOrder([recipe.id]), []);
 });
 
 test('editor can reject with a note and request changes with a mandatory note', async () => {

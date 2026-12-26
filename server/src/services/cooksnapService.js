@@ -1,13 +1,14 @@
 import { prisma } from '../lib/prisma.js';
+import { publicRecipeWhere } from '../utils/recipeVisibility.js';
 import { createNotification } from './notificationService.js';
 
 function error(message, code, statusCode) { const result = new Error(message); result.code = code; result.statusCode = statusCode; return result; }
 const authorSelect = { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true } } };
 
 export async function listCooksnaps(recipeId) {
-  const recipe = await prisma.recipe.findFirst({ where: { id: recipeId, status: 'PUBLISHED', visibility: 'PUBLIC', deletedAt: null, hiddenAt: null, author: { status: 'ACTIVE', deletedAt: null } }, select: { id: true } });
+  const recipe = await prisma.recipe.findFirst({ where: { id: recipeId, ...publicRecipeWhere }, select: { id: true } });
   if (!recipe) throw error('Recipe not found', 'RECIPE_NOT_FOUND', 404);
-  return prisma.cooksnap.findMany({ where: { recipeId, status: 'ACTIVE', deletedAt: null, author: { status: 'ACTIVE', deletedAt: null } }, orderBy: { createdAt: 'desc' }, include: { author: { select: authorSelect } } });
+  return prisma.cooksnap.findMany({ where: { recipeId, status: 'ACTIVE', deletedAt: null, author: { status: 'ACTIVE', deletedAt: null }, recipe: publicRecipeWhere }, orderBy: { createdAt: 'desc' }, include: { author: { select: authorSelect } } });
 }
 
 export async function createCooksnap(authorId, recipeId, input) {

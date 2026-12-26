@@ -50,12 +50,18 @@ export const cookingAssistantApi = {
   }),
 };
 
+function requestAuthCookie(path, options) {
+  const send = () => apiRequest(path, { method: 'POST', ...options });
+  const locks = globalThis.navigator?.locks;
+  return locks ? locks.request(`bepnha:auth-cookie:${API_BASE_URL}`, send) : send();
+}
+
 export const authApi = {
-  register: (input) => apiRequest('/auth/register', { method: 'POST', body: JSON.stringify(input) }),
-  login: (input) => apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(input) }),
-  refresh: () => apiRequest('/auth/refresh', { method: 'POST' }),
-  logout: () => apiRequest('/auth/logout', { method: 'POST' }),
-  logoutAll: (accessToken) => apiRequest('/auth/logout-all', { method: 'POST', accessToken }),
+  register: (input) => requestAuthCookie('/auth/register', { body: JSON.stringify(input) }),
+  login: (input) => requestAuthCookie('/auth/login', { body: JSON.stringify(input) }),
+  refresh: () => requestAuthCookie('/auth/refresh'),
+  logout: () => requestAuthCookie('/auth/logout'),
+  logoutAll: (accessToken) => requestAuthCookie('/auth/logout-all', { accessToken }),
   me: (accessToken) => apiRequest('/auth/me', { accessToken }),
   changePassword: (input, accessToken) => apiRequest('/auth/change-password', { method: 'POST', accessToken, body: JSON.stringify(input) }),
 };

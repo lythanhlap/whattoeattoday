@@ -20,7 +20,9 @@ function commandLabel(args, en) {
 }
 
 export function RealtimeVoice({ session, recipe, servings, setCalling, disabled, onCommand }) {
-  const { accessToken } = useAuth();
+  const { accessToken, isLoading, user } = useAuth();
+  const accountId = user?.id;
+  const canConnect = Boolean(accountId && accessToken);
   const current = useRef(null);
   const [state, setState] = useState('');
   const [caption, setCaption] = useState('');
@@ -57,7 +59,7 @@ export function RealtimeVoice({ session, recipe, servings, setCalling, disabled,
       window.removeEventListener('pagehide', leave);
       stop();
     };
-  }, [stop, locale, recipe.updatedAt, session.sessionId]);
+  }, [stop, locale, recipe.updatedAt, session.sessionId, accountId, canConnect]);
 
   useEffect(() => {
     setCommand(null);
@@ -78,7 +80,7 @@ export function RealtimeVoice({ session, recipe, servings, setCalling, disabled,
   }, [command]);
 
   async function connect() {
-    if (current.current || disabled || document.hidden) return;
+    if (current.current || disabled || !canConnect || document.hidden) return;
     const call = { player: new Audio(), abort: new AbortController(), seen: new Set() };
     current.current = call;
     const valid = () => current.current === call;
@@ -166,12 +168,13 @@ export function RealtimeVoice({ session, recipe, servings, setCalling, disabled,
 
   const labels = { connecting: t('Đang kết nối…'), ready: t('Mic đang bật'), listening: t('Đang nghe'),
     thinking: t('Đang xử lý…'), speaking: t('Đang đọc') };
+  const signInStatus = isLoading ? t('Đang tải…') : t('Đăng nhập để dùng OpenAI Realtime.');
   return <section className="cook-assistant-options cook-realtime" aria-label="OpenAI Realtime">
     <strong>OpenAI Realtime</strong>
     <small>{t('Kết nối sẽ gửi âm thanh và thông tin món ăn tới OpenAI. Giọng trả lời do AI tạo. Tối đa 5 phút.')}</small>
-    <button type="button" className="cook-control is-primary" disabled={!state && disabled}
+    <button type="button" className="cook-control is-primary" disabled={!state && (disabled || !canConnect)}
       onClick={state ? () => stop() : connect}>{state ? t('Kết thúc cuộc gọi') : t('Kết nối giọng nói')}</button>
-    <span role="status">{error || labels[state]}</span>
+    <span role="status">{error || labels[state] || (!canConnect && signInStatus)}</span>
     {caption && <div className="cook-caption">{caption}</div>}
     {command && <>
       <button type="button" className="cook-control" disabled={disabled} onClick={() => {

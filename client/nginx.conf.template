@@ -45,11 +45,18 @@ server {
 
   location /assets/ {
     expires 1y;
+    # This location's add_header directives override server-level headers.
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Cache-Control "public, immutable";
     try_files $uri =404;
   }
 
   location / {
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Cache-Control "no-cache";
     try_files $uri $uri/ /index.html;
   }

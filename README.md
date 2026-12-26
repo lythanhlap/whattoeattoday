@@ -147,7 +147,7 @@ Health endpoints: `GET /api/v1/health` (liveness), `GET /api/v1/health/ready` (d
 
 ### Cooking assistant
 
-On Render staging, set `COOKING_ASSISTANT_ENABLED=true`, `COOKING_VOICE_ENABLED=true`, `COOKING_OPENAI_ENABLED=true`, `COOKING_REALTIME_ENABLED=true` and a positive `COOKING_OPENAI_DAILY_LIMIT` on the API server. Set `OPENAI_API_KEY` as a server secret and apply the Prisma migrations. Set `VITE_COOKING_ASSISTANT_ENABLED=true` and `VITE_COOKING_VOICE_ENABLED=true` on the frontend before building it.
+For the local voice preview, set `NODE_ENV=development`, `COOKING_ASSISTANT_ENABLED=true`, `COOKING_VOICE_ENABLED=true`, `COOKING_OPENAI_ENABLED=true`, `COOKING_REALTIME_ENABLED=true` and a positive `COOKING_OPENAI_DAILY_LIMIT` on the API server. Set `OPENAI_API_KEY` as a server secret and apply the Prisma migrations. Set `VITE_COOKING_ASSISTANT_ENABLED=true` and `VITE_COOKING_VOICE_ENABLED=true` on the frontend before building it. Realtime is disabled when `NODE_ENV=production` or `APP_ENV=production`, including Render staging with the production Node runtime.
 
 Open a public recipe with cooking steps and select **Nấu cùng AI**. Enable **Hỏi OpenAI** before sending a text question. Sign in and select **Kết nối giọng nói** under OpenAI Realtime for a voice call. The frontend stops the microphone on disconnect or after five minutes.
 
@@ -256,6 +256,12 @@ GitHub Actions automates verification, container publishing to GitHub Container 
 All endpoints use the `/api/v1` prefix and the `{ data, meta, error }` response envelope.
 
 The fridge page (`/tu-lanh`) suggests up to three meals from curated groups of published main dishes, vegetable dishes, and soups. Choose a replacement in the same role, review missing ingredients, and open step-by-step cooking for each dish. `GET /recipes/pantry/meals` accepts the same `items`, `staples`, and `maxMissing` filters as pantry search and returns the suggested meal slots and eligible recipe options by role.
+
+Refresh rotates the cookie within the current device session. Reusing a rotated token that is still within its expiry revokes that device session. Logout also revokes the current device session, while logout-all revokes refresh sessions across devices. The browser serializes cookie updates across tabs where Web Locks is available. The migration assigns existing tokens separate session IDs because legacy token rows have no rotation history linking them.
+
+Registration and password changes require at least eight characters and at most 72 UTF-8 bytes per new password.
+
+Saved recipes that lose public visibility stay removable from the user's saved list. Unavailable entries expose only the recipe ID and availability flag to other users. Realtime voice is an opt-in, signed-in preview for non-production environments. The preview's five-minute timeout runs in the browser.
 
 ```text
 Authentication       /auth/register, /auth/login, /auth/refresh, /auth/logout,

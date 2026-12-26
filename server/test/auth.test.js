@@ -29,6 +29,7 @@ test('register creates user and profile without exposing password data', async (
   });
 
   assert.equal(response.status, 201);
+  assert.equal(response.headers['cache-control'], 'no-store');
   assert.ok(response.body.data.accessToken);
   assert.ok(response.headers['set-cookie']);
   assert.equal(response.body.data.user.email, testEmail);
@@ -68,6 +69,13 @@ test('login accepts username and rejects invalid credentials generically', async
   assert.equal(invalidResponse.body.error.code, 'INVALID_CREDENTIALS');
   assert.equal(invalidResponse.body.error.message, 'Invalid email/username or password');
 
+  const unknownResponse = await request(app).post('/api/v1/auth/login').send({
+    identifier: 'unknown-fixture@example.invalid',
+    password: 'wrong password',
+  });
+  assert.equal(unknownResponse.status, invalidResponse.status);
+  assert.deepEqual(unknownResponse.body, invalidResponse.body);
+
   const response = await request(app).post('/api/v1/auth/login').send({
     identifier: testUsername,
     password: 'correct horse battery staple',
@@ -105,12 +113,24 @@ test('me returns the authenticated user without sensitive fields', async () => {
   assert.equal(response.body.data.user.email, testEmail);
 });
 
+test('pending accounts must become active before refreshing a session', async () => {
+  await prisma.user.update({ where: { id: userId }, data: { status: 'PENDING' } });
+  try {
+    const response = await request(app).post('/api/v1/auth/refresh').set('Cookie', refreshCookie);
+    assert.equal(response.status, 401);
+    assert.equal(response.body.error.code, 'INVALID_CREDENTIALS');
+  } finally {
+    await prisma.user.update({ where: { id: userId }, data: { status: 'ACTIVE' } });
+  }
+});
+
 test('refresh rotates the session token', async () => {
   const response = await request(app)
     .post('/api/v1/auth/refresh')
     .set('Cookie', refreshCookie);
 
   assert.equal(response.status, 200);
+  assert.equal(response.headers['cache-control'], 'no-store');
   assert.ok(response.body.data.accessToken);
   assert.ok(response.headers['set-cookie']);
   assert.notEqual(response.headers['set-cookie'][0], refreshCookie);
@@ -131,6 +151,48 @@ test('logout revokes the current refresh token', async () => {
   assert.equal(response.status, 204);
   const activeSessions = await prisma.refreshToken.count({ where: { userId, revokedAt: null } });
   assert.equal(activeSessions, 1);
+});
+
+test('rotated tokens stay in the same device session', async () => {
+  const login = await request(app).post('/api/v1/auth/login').send({
+    identifier: testUsername,
+    password: 'correct horse battery staple',
+  });
+  assert.equal(login.status, 200);
+  const initialCookie = login.headers['set-cookie'][0];
+  const rotation = await request(app).post('/api/v1/auth/refresh').set('Cookie', initialCookie);
+  assert.equal(rotation.status, 200);
+
+  const sessions = await prisma.refreshToken.findMany({
+    where: { userId },
+    select: { sessionId: true, revokedAt: true, lastUsedAt: true },
+  });
+  const active = sessions.filter((session) => !session.revokedAt);
+  assert.equal(active.length, 2);
+  assert.equal(new Set(active.map((session) => session.sessionId)).size, 2);
+  const rotated = active.find((session) => sessions.some((prior) => prior.sessionId === session.sessionId && prior.lastUsedAt));
+  assert.ok(rotated);
+
+  const signOut = await request(app).post('/api/v1/auth/logout').set('Cookie', initialCookie);
+  assert.equal(signOut.status, 204);
+  assert.equal(await prisma.refreshToken.count({ where: { userId, sessionId: rotated.sessionId, revokedAt: null } }), 0);
+  assert.equal(await prisma.refreshToken.count({ where: { userId, revokedAt: null } }), 1);
+});
+
+test('a retried refresh revokes only its device session', async () => {
+  const login = await request(app).post('/api/v1/auth/login').send({
+    identifier: testUsername,
+    password: 'correct horse battery staple',
+  });
+  assert.equal(login.status, 200);
+  const cookie = login.headers['set-cookie'][0];
+  const rotate = () => request(app).post('/api/v1/auth/refresh').set('Cookie', cookie);
+  assert.equal((await rotate()).status, 200);
+
+  const retry = await rotate();
+  assert.equal(retry.status, 401);
+  assert.equal(retry.body.error.code, 'INVALID_CREDENTIALS');
+  assert.equal(await prisma.refreshToken.count({ where: { userId, revokedAt: null } }), 1);
 });
 
 test('logout-all revokes every active session for the user', async () => {

@@ -1,5 +1,5 @@
 import { getIntlLocale, localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { RecipeRating } from '../features/recipes/RecipeRating.jsx';
@@ -76,11 +76,20 @@ function Avatar({ person, size = 40 }) {
 
 export function RecipeDetailPage() {
   const { slug } = useParams();
+  const { user, accessToken, isLoading } = useAuth();
+  if (isLoading) return <LoadingState label="Đang tải công thức..." />;
+
+  // Reset recipe data and account-specific form state when the viewer changes.
+  const detailKey = JSON.stringify([slug, user?.id, user?.role, Boolean(accessToken)]);
+  return <RecipeDetail key={detailKey} slug={slug} user={user} accessToken={accessToken} />;
+}
+
+function RecipeDetail({ slug, user, accessToken }) {
   const { locale } = useLocale();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, accessToken } = useAuth();
   const [state, setState] = useState({ status: 'loading', recipe: null, error: null });
+  const [retry, setRetry] = useState(0);
   const [saved, setSaved] = useState(false);
   const [ratingSummary, setRatingSummary] = useState(null);
   const [bookmarking, setBookmarking] = useState(false);
@@ -109,17 +118,16 @@ export function RecipeDetailPage() {
   const [editingCooksnapId, setEditingCooksnapId] = useState(null);
   const [editCaption, setEditCaption] = useState('');
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    let active = true;
     setState({ status: 'loading', recipe: null, error: null });
-    try {
-      const result = await recipeApi.getBySlug(slug, accessToken);
-      setState({ status: 'success', recipe: result.recipe, error: null });
-    } catch (error) {
-      setState({ status: error.code === 'RECIPE_NOT_FOUND' ? 'not-found' : 'error', recipe: null, error });
-    }
-  }, [accessToken, slug]);
-
-  useEffect(() => { load(); }, [load]);
+    recipeApi.getBySlug(slug, accessToken).then((result) => {
+      if (active) setState({ status: 'success', recipe: result.recipe, error: null });
+    }).catch((error) => {
+      if (active) setState({ status: error.code === 'RECIPE_NOT_FOUND' ? 'not-found' : 'error', recipe: null, error });
+    });
+    return () => { active = false; };
+  }, [accessToken, slug, retry]);
 
   useEffect(() => {
     if (!imageFile) { setImagePreview(''); return undefined; }
@@ -235,7 +243,7 @@ export function RecipeDetailPage() {
 
   if (state.status === 'loading') return <LoadingState label="Đang tải công thức..." />;
   if (state.status === 'not-found') return <NotFoundState />;
-  if (state.status === 'error') return <ErrorState error={state.error} onRetry={load} />;
+  if (state.status === 'error') return <ErrorState error={state.error} onRetry={() => setRetry((value) => value + 1)} />;
 
   const { recipe } = state;
   const isAuthor = user?.id === recipe.authorId;

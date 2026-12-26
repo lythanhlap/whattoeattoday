@@ -14,6 +14,7 @@ const jpeg = Buffer.from(
 const app = createApp();
 const base = '/api/v1/recipes/pantry';
 const config = {
+  redisUrl: env.redisUrl,
   appEnv: env.appEnv,
   pantryImageUnlimited: env.pantryImageUnlimited,
   pantryImageAnalysis: env.pantryImageAnalysis,
@@ -41,7 +42,11 @@ async function clearUsage() {
   await prisma.$executeRaw`DELETE FROM "pantry_image_usage" WHERE "day" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date`;
 }
 
-before(() => assert.equal(env.nodeEnv, 'test'));
+before(() => {
+  assert.equal(env.nodeEnv, 'test');
+  // Policy tests use isolated in-process counters. Redis behavior is tested separately.
+  env.redisUrl = '';
+});
 beforeEach(async () => {
   Object.assign(env, { appEnv: 'test', pantryImageUnlimited: false, pantryImageAnalysis: true, pantryImageDailyLimit: 30, openAIKey: 'test-provider-key' });
   await clearUsage();

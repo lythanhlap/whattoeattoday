@@ -1,15 +1,16 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { publicRecipeWhere, redactRecipeModeration } from '../utils/recipeVisibility.js';
 
 const recipeInclude = {
-  author: { select: { id: true, username: true, status: true, profile: { select: { displayName: true, avatarUrl: true } } } },
+  author: { select: { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true } } } },
   category: true,
   ingredients: { orderBy: { sortOrder: 'asc' } },
 };
 
 const challengeInclude = {
   createdBy: { select: { id: true, username: true, profile: { select: { displayName: true } } } },
-  _count: { select: { entries: { where: { removedAt: null } } } },
+  _count: { select: { entries: { where: { removedAt: null, recipe: publicRecipeWhere } } } },
 };
 
 function fail(message, code, statusCode) {
@@ -78,7 +79,7 @@ export async function getChallenge(id, viewer = {}) {
     include: {
       ...challengeInclude,
       entries: {
-        where: { removedAt: null },
+        where: { removedAt: null, ...(viewer.role === 'ADMIN' ? {} : { recipe: publicRecipeWhere }) },
         orderBy: { createdAt: 'desc' },
         include: {
           recipe: { include: recipeInclude },
@@ -92,21 +93,14 @@ export async function getChallenge(id, viewer = {}) {
   const canManage = Boolean(viewer.userId && (challenge.createdById === viewer.userId || viewer.role === 'ADMIN'));
   if (['DRAFT', 'ARCHIVED'].includes(challenge.status) && !canManage) throw notFound();
 
-  const now = new Date();
-  const entries = challenge.entries.filter((entry) => {
-    if (canManage) return true;
-    const recipe = entry.recipe;
-    return recipe.status === 'PUBLISHED' && recipe.visibility === 'PUBLIC' && !recipe.deletedAt && !recipe.hiddenAt && recipe.author?.status === 'ACTIVE';
-  });
-
-  const sanitizedEntries = entries.map((entry) => ({
+  const entries = challenge.entries.map((entry) => ({
     ...entry,
-    recipe: entry.recipe
-      ? { ...entry.recipe, author: entry.recipe.author ? { ...entry.recipe.author, status: undefined } : entry.recipe.author }
-      : entry.recipe,
+    recipe: viewer.role === 'ADMIN' || entry.recipe.authorId === viewer.userId
+      ? entry.recipe
+      : redactRecipeModeration(entry.recipe),
   }));
 
-  return { ...serializeChallenge(challenge, now), entries: sanitizedEntries };
+  return { ...serializeChallenge(challenge), entries, entryCount: entries.length };
 }
 
 export async function createChallenge(userId, userRole, input) {

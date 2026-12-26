@@ -8,11 +8,15 @@ export function isSuspensionExpired(user, now = new Date()) {
  * Temporary suspensions expire without a background scheduler. The next
  * authenticated request or login reactivates the account atomically.
  */
-export async function reactivateIfExpired(user) {
-  if (!isSuspensionExpired(user)) return user;
-  await prisma.user.update({
-    where: { id: user.id },
+export async function reactivateIfExpired(user, client = prisma) {
+  if (user?.deletedAt || !isSuspensionExpired(user)) return user;
+  await client.user.updateMany({
+    where: { id: user.id, status: 'SUSPENDED', deletedAt: null, suspendedUntil: user.suspendedUntil },
     data: { status: 'ACTIVE', suspendedUntil: null, suspensionReason: null },
   });
-  return { ...user, status: 'ACTIVE', suspendedUntil: null, suspensionReason: null };
+  const current = await client.user.findUnique({
+    where: { id: user.id },
+    select: { role: true, status: true, deletedAt: true, suspendedUntil: true, suspensionReason: true },
+  });
+  return current ? { ...user, ...current } : null;
 }

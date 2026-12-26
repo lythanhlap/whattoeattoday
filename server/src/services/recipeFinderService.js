@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { publicRecipeWhere as publicRecipeFilter } from '../utils/recipeVisibility.js';
 import { pantryMealCatalog, selectPantryMeals } from './pantryMealSelection.js';
 import { findRecipesByIdsInOrder } from './recipeService.js';
 
@@ -102,15 +103,7 @@ export async function findPantryMeals({ items, includeStaples, maxMissing }) {
   `);
   const matches = new Map(scores.map((row) => [row.id, pantryMatch(row)]));
   const recipes = await prisma.recipe.findMany({
-    where: {
-      id: { in: [...matches.keys()] },
-      status: 'PUBLISHED',
-      visibility: 'PUBLIC',
-      deletedAt: null,
-      hiddenAt: null,
-      author: { status: 'ACTIVE', deletedAt: null },
-      steps: { some: {} },
-    },
+    where: { ...publicRecipeFilter, id: { in: [...matches.keys()] }, steps: { some: {} } },
     select: { id: true, slug: true, title: true, coverImage: { select: { secureUrl: true } } },
   });
   const bySlug = new Map(recipes.map((recipe) => [recipe.slug, { ...recipe, pantryMatch: matches.get(recipe.id) }]));

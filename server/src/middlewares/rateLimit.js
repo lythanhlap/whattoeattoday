@@ -3,6 +3,19 @@ import { env } from '../config/env.js';
 
 let redisClientPromise;
 const memoryBuckets = new Map();
+const maxMemoryBuckets = 50_000;
+const memorySweepIntervalMs = 60_000;
+let nextMemorySweep = 0;
+
+const consumeRedisBucket = `
+  local count = redis.call('INCR', KEYS[1])
+  local ttl = redis.call('PTTL', KEYS[1])
+  if ttl < 0 then
+    redis.call('PEXPIRE', KEYS[1], ARGV[1])
+    ttl = tonumber(ARGV[1])
+  end
+  return {count, ttl}
+`;
 
 async function getRedisClient() {
   if (!env.redisUrl) return null;
@@ -14,31 +27,49 @@ async function getRedisClient() {
   return redisClientPromise;
 }
 
-function limitedError(retryAfterSeconds) {
-  const error = new Error('Too many requests'); error.statusCode = 429; error.code = 'RATE_LIMITED'; error.details = { retryAfterSeconds }; return error;
+function limitedError(retryAfterMs) {
+  return Object.assign(new Error('Too many requests'), {
+    statusCode: 429,
+    code: 'RATE_LIMITED',
+    details: { retryAfterSeconds: Math.max(1, Math.ceil(retryAfterMs / 1000)) },
+  });
 }
 
-export function rateLimit({ windowMs = 60_000, max = 30, key = (request) => request.ip } = {}) {
+function consumeMemoryBucket(bucketKey, windowMs, limit, now = Date.now()) {
+  if (now >= nextMemorySweep) {
+    for (const [key, bucket] of memoryBuckets) {
+      if (now >= bucket.expiresAt) memoryBuckets.delete(key);
+    }
+    nextMemorySweep = now + memorySweepIntervalMs;
+  }
+
+  const bucket = memoryBuckets.get(bucketKey);
+  if (bucket && now < bucket.expiresAt) {
+    if (bucket.count >= limit) return limitedError(bucket.expiresAt - now);
+    bucket.count += 1;
+  } else {
+    if (!bucket && memoryBuckets.size >= maxMemoryBuckets) return limitedError(nextMemorySweep - now);
+    memoryBuckets.set(bucketKey, { expiresAt: now + windowMs, count: 1 });
+  }
+  return undefined;
+}
+
+export function rateLimit({ scope, windowMs = 60_000, max = 30, key = (request) => request.ip }) {
+  if (!scope) throw new Error('Rate limiting requires a stable scope');
   return async (request, _response, next) => {
     // Test files register dozens of users in one process; keep production limits intact.
     const limit = env.nodeEnv === 'test' ? Math.max(max, 10_000) : max;
     // Scoping by pid keeps parallel test processes from sharing Redis counters.
     const processScope = env.nodeEnv === 'test' ? `${process.pid}:` : '';
-    const bucketKey = `rate:${processScope}${key(request)}:${request.baseUrl}${request.path}`;
+    const bucketKey = `rate:v2:${processScope}${scope}:${key(request)}`;
     try {
       const redis = await getRedisClient();
       if (redis) {
-        const count = await redis.incr(bucketKey);
-        if (count === 1) await redis.expire(bucketKey, Math.ceil(windowMs / 1000));
-        if (count > limit) { const ttl = await redis.ttl(bucketKey); return next(limitedError(Math.max(ttl, 1))); }
-        return next();
+        const [count, ttl] = await redis.eval(consumeRedisBucket, { keys: [bucketKey], arguments: [String(windowMs)] });
+        return next(count > limit ? limitedError(ttl) : undefined);
       }
     } catch { /* Fall through to local limiter when Redis is unavailable. */ }
-    const now = Date.now(); const current = memoryBuckets.get(bucketKey);
-    if (!current || now - current.startedAt >= windowMs) { memoryBuckets.set(bucketKey, { startedAt: now, count: 1 }); return next(); }
-    current.count += 1;
-    if (current.count > limit) return next(limitedError(Math.ceil((windowMs - (now - current.startedAt)) / 1000)));
-    return next();
+    return next(consumeMemoryBucket(bucketKey, windowMs, limit));
   };
 }
 

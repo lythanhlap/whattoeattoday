@@ -11,10 +11,10 @@ recipeRoutes.param('id', requireUuidParam('id'));
 
 recipeRoutes.get('/', optionalAuth, listRecipesController);
 recipeRoutes.post('/', requireAuth, createRecipeController);
-recipeRoutes.get('/suggestions', rateLimit({ max: 120 }), suggestRecipesController);
-recipeRoutes.get('/pantry', rateLimit({ max: 60 }), pantryRecipesController);
-recipeRoutes.get('/pantry/meals', rateLimit({ max: 60 }), pantryMealsController);
-recipeRoutes.get('/random', rateLimit({ max: 120 }), randomRecipeController);
+recipeRoutes.get('/suggestions', rateLimit({ scope: 'recipe-suggestions', max: 120 }), suggestRecipesController);
+recipeRoutes.get('/pantry', rateLimit({ scope: 'recipe-pantry', max: 60 }), pantryRecipesController);
+recipeRoutes.get('/pantry/meals', rateLimit({ scope: 'pantry-meals', max: 60 }), pantryMealsController);
+recipeRoutes.get('/random', rateLimit({ scope: 'recipe-random', max: 120 }), randomRecipeController);
 recipeRoutes.post('/:id/view', optionalAuth, recordRecipeViewController);
 recipeRoutes.get('/:slug', optionalAuth, getRecipeController);
 recipeRoutes.patch('/:id', requireAuth, updateRecipeController);

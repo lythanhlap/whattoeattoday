@@ -15,5 +15,5 @@ challengeRoutes.get('/:id', optionalAuth, getChallengeController);
 challengeRoutes.post('/', requireAuth, requireRoles('EDITOR', 'ADMIN'), createChallengeController);
 challengeRoutes.patch('/:id', requireAuth, requireRoles('EDITOR', 'ADMIN'), updateChallengeController);
 challengeRoutes.delete('/:id', requireAuth, requireRoles('EDITOR', 'ADMIN'), archiveChallengeController);
-challengeRoutes.post('/:id/entries', requireAuth, rateLimit({ max: 20 }), submitChallengeEntryController);
+challengeRoutes.post('/:id/entries', requireAuth, rateLimit({ scope: 'challenge-entry', max: 20 }), submitChallengeEntryController);
 challengeRoutes.delete('/:id/entries/:entryId', requireAuth, removeChallengeEntryController);

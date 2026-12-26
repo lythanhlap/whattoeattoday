@@ -9,7 +9,9 @@ export function validateRegisterInput(body) {
 
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 320) errors.email = 'Email is invalid';
   if (!USERNAME_PATTERN.test(username)) errors.username = 'Username is invalid';
-  if (password.length < 8 || password.length > 72) errors.password = 'Password must be 8 to 72 characters';
+  if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
+    errors.password = 'Password must be at least 8 characters and at most 72 UTF-8 bytes';
+  }
   if (displayName.length < 1 || displayName.length > 100) errors.displayName = 'Display name is required';
 
   if (Object.keys(errors).length > 0) {

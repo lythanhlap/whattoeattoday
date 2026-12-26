@@ -1,9 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { lockRecipe } from '../utils/recipeLock.js';
+import { publicRecipeWhere, redactRecipeModeration } from '../utils/recipeVisibility.js';
 import { createRecipeSlug } from '../utils/slug.js';
 
 const recipeInclude = {
-  author: { select: { id: true, username: true, status: true, profile: { select: { displayName: true, avatarUrl: true, bio: true } } } },
+  author: { select: { id: true, username: true, status: true, deletedAt: true, profile: { select: { displayName: true, avatarUrl: true, bio: true } } } },
   category: true,
   coverImage: { select: { id: true, secureUrl: true, format: true } },
   ingredients: { orderBy: { sortOrder: 'asc' } },
@@ -187,23 +189,23 @@ function assertCanManage(recipe, userId, userRole) {
 }
 
 function assertPublicRecipe(recipe) {
-  return recipe.status === 'PUBLISHED' && (recipe.visibility === 'PUBLIC' || recipe.visibility === 'UNLISTED') && !recipe.deletedAt && !recipe.hiddenAt && recipe.author.status === 'ACTIVE';
+  return recipe.status === 'PUBLISHED' && (recipe.visibility === 'PUBLIC' || recipe.visibility === 'UNLISTED') && !recipe.deletedAt && !recipe.hiddenAt && recipe.author.status === 'ACTIVE' && !recipe.author.deletedAt;
 }
 
-function sanitizeRecipe(recipe) {
-  if (!recipe?.author) return recipe;
+function sanitizeRecipe(recipe, canViewModeration = true) {
   const author = { ...recipe.author };
   delete author.status;
-  return { ...recipe, author };
+  delete author.deletedAt;
+  return { ...(canViewModeration ? recipe : redactRecipeModeration(recipe)), author };
 }
 
 // Loads public-list shaped recipes for ids already filtered by a public query,
 // keeping the caller's order.
 export async function findRecipesByIdsInOrder(ids) {
   if (!ids.length) return [];
-  const items = await prisma.recipe.findMany({ where: { id: { in: ids } }, include: recipeInclude });
+  const items = await prisma.recipe.findMany({ where: { id: { in: ids }, ...publicRecipeWhere }, include: recipeInclude });
   const byId = new Map(items.map((item) => [item.id, item]));
-  return ids.map((id) => byId.get(id)).filter(Boolean).map(sanitizeRecipe);
+  return ids.map((id) => byId.get(id)).filter(Boolean).map((item) => sanitizeRecipe(item, false));
 }
 
 async function getRecipeById(id, include = recipeInclude) {
@@ -295,11 +297,11 @@ export async function createRecipe(userId, input) {
 }
 
 export async function updateRecipe(userId, userRole, id, input) {
-  const current = await getRecipeById(id, { author: { select: { id: true } }, ingredients: true, steps: true, tags: true });
-  if (!current || current.deletedAt) throw notFound();
-  assertCanManage(current, userId, userRole);
-
   return prisma.$transaction(async (transaction) => {
+    await lockRecipe(transaction, id);
+    const current = await transaction.recipe.findUnique({ where: { id } });
+    if (!current || current.deletedAt) throw notFound();
+    assertCanManage(current, userId, userRole);
     if (input.coverImageId) await assertCoverImage(transaction, current.authorId, input.coverImageId);
     const data = { ...recipeData({ ...current, ...input }) };
     if (input.ingredients !== undefined) {
@@ -319,7 +321,7 @@ export async function updateRecipe(userId, userRole, id, input) {
       await transaction.recipeImage.deleteMany({ where: { recipeId: id } });
       data.images = nestedRecipeData(input).images;
     }
-    if (input.status === undefined && current.status === 'PUBLISHED' && !['EDITOR', 'ADMIN'].includes(userRole)) data.status = 'PENDING_REVIEW';
+    if (current.status === 'PUBLISHED' && !['EDITOR', 'ADMIN'].includes(userRole)) data.status = 'PENDING_REVIEW';
     const recipe = await transaction.recipe.update({ where: { id }, data, include: recipeInclude });
     await attachCoverImage(transaction, input.coverImageId);
     await attachGalleryImages(transaction, input.imageIds);
@@ -360,18 +362,11 @@ export async function listRecipes({ page = 1, limit = 20, q, ingredient, categor
 
   if (!userId && (q?.trim() || ingredient?.trim())) {
     const { ids, total } = await searchRecipes({ take, skip, q, ingredient, sort, categoryId, tags, diet, maxCookTime, hasCooksnap: Boolean(hasCooksnap), featured: Boolean(featured) });
-    const items = ids.length ? await prisma.recipe.findMany({ where: { id: { in: ids } }, include: recipeInclude }) : [];
-    const byId = new Map(items.map((item) => [item.id, item]));
-    return { items: ids.map((id) => sanitizeRecipe(byId.get(id))).filter(Boolean), meta: { page: Math.floor(skip / take) + 1, limit: take, total, totalPages: Math.ceil(total / take) } };
+    const items = await findRecipesByIdsInOrder(ids);
+    return { items, meta: { page: Math.floor(skip / take) + 1, limit: take, total, totalPages: Math.ceil(total / take) } };
   }
 
-  const where = { deletedAt: null, hiddenAt: null };
-  if (userId) where.authorId = userId;
-  else {
-    where.status = 'PUBLISHED';
-    where.visibility = 'PUBLIC';
-    where.author = { status: 'ACTIVE', deletedAt: null };
-  }
+  const where = userId ? { authorId: userId, deletedAt: null, hiddenAt: null } : { ...publicRecipeWhere };
   if (userId && status) where.status = status;
   if (userId && visibility) where.visibility = visibility;
   if (categoryId) where.categoryId = categoryId;
@@ -398,7 +393,7 @@ export async function listRecipes({ page = 1, limit = 20, q, ingredient, categor
     prisma.recipe.findMany({ where, skip, take, orderBy, include: recipeInclude }),
     prisma.recipe.count({ where }),
   ]);
-  return { items: items.map(sanitizeRecipe), meta: { page: Math.floor(skip / take) + 1, limit: take, total, totalPages: Math.ceil(total / take) } };
+  return { items: items.map((item) => sanitizeRecipe(item, Boolean(userId))), meta: { page: Math.floor(skip / take) + 1, limit: take, total, totalPages: Math.ceil(total / take) } };
 }
 
 export async function suggestRecipes({ q, limit }) {
@@ -453,8 +448,10 @@ export async function suggestRecipes({ q, limit }) {
 export async function getRecipeBySlug(slug, userId, userRole) {
   const recipe = await prisma.recipe.findUnique({ where: { slug }, include: recipeInclude });
   if (!recipe || recipe.deletedAt) throw notFound();
-  const canModerate = ['EDITOR', 'MODERATOR', 'ADMIN'].includes(userRole);
-  if (assertPublicRecipe(recipe) || recipe.authorId === userId || canModerate) return sanitizeRecipe(recipe);
+  const canModeratePublicRecipe = userRole === 'MODERATOR' && recipe.status === 'PUBLISHED' && recipe.visibility === 'PUBLIC';
+  const canModerate = ['EDITOR', 'ADMIN'].includes(userRole) || canModeratePublicRecipe;
+  const canViewModeration = recipe.authorId === userId || canModerate;
+  if (assertPublicRecipe(recipe) || canViewModeration) return sanitizeRecipe(recipe, canViewModeration);
   throw notFound();
 }
 

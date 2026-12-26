@@ -148,6 +148,7 @@ model UserProfile {
 model RefreshToken {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId     String    @db.Uuid
+  sessionId  String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tokenHash  String    @unique @db.VarChar(255)
   expiresAt  DateTime
   revokedAt  DateTime?
@@ -160,6 +161,7 @@ model RefreshToken {
 
   @@index([userId])
   @@index([userId, revokedAt])
+  @@index([userId, sessionId, revokedAt])
   @@index([expiresAt])
   @@index([revokedAt])
   @@map("refresh_tokens")

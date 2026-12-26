@@ -5,6 +5,7 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
 import { prisma } from '../src/lib/prisma.js';
+import { createAccessToken } from '../src/utils/auth.js';
 
 const path = '/api/v1/cooking-assistant/turns';
 const meta = { sessionId: randomUUID(), turnId: randomUUID(), revision: 0 };
@@ -50,19 +51,27 @@ test('only a current public recipe with matching context yields a command', asyn
   assert.equal((await request(app).get('/api/v1/cooking-assistant/capabilities')).body.data.voice, false);
   env.cookingVoice = true;
   try {
-    const call = (patch = {}) => request(app).post('/api/v1/cooking-assistant/realtime')
-      .set('Origin', env.corsOrigin).send({ consent: true, sdp: 'v=0\r\nm=audio 9 RTP/AVP 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n',
+    const fetch = t.mock.method(globalThis, 'fetch', () => { throw new Error('Unexpected provider call'); });
+    const realtimePath = '/api/v1/cooking-assistant/realtime';
+    const token = createAccessToken(user);
+    const call = (patch = {}) => request(app).post(realtimePath)
+      .auth(token, { type: 'bearer' }).send({ consent: true, sdp: 'v=0\r\nm=audio 9 RTP/AVP 0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n',
         turn: { ...body, channel: 'voice', utterance: 'connect' }, ...patch });
     await call().expect(404);
     const config = { cookingOpenAI: env.cookingOpenAI, cookingRealtime: env.cookingRealtime,
-      openAIKey: env.openAIKey, openAIDailyLimit: env.openAIDailyLimit };
-    Object.assign(env, { cookingOpenAI: true, cookingRealtime: true, openAIKey: 'test-only', openAIDailyLimit: 1 });
+      openAIKey: env.openAIKey, openAIDailyLimit: env.openAIDailyLimit, appEnv: env.appEnv, nodeEnv: env.nodeEnv };
+    Object.assign(env, { cookingOpenAI: true, cookingRealtime: true, openAIKey: 'test-only', openAIDailyLimit: 1, appEnv: 'test' });
     try {
-      await request(app).post('/api/v1/cooking-assistant/realtime').send({}).expect(401);
+      await request(app).post(realtimePath).set('Origin', env.corsOrigin).send({}).expect(401);
       await call({ consent: false }).expect(400);
       await call({ sdp: 'invalid' }).expect(400);
       await call({ turn: { ...body, channel: 'voice', utterance: 'connect', recipeSlug: randomUUID() } }).expect(404);
       await call({ turn: { ...body, channel: 'voice', utterance: 'connect', recipeUpdatedAt: new Date(0).toISOString() } }).expect(409);
+      env.nodeEnv = 'production';
+      const capabilities = await request(app).get('/api/v1/cooking-assistant/capabilities').expect(200);
+      assert.equal(capabilities.body.data.realtime, undefined);
+      await call().expect(404);
+      assert.equal(fetch.mock.callCount(), 0);
     } finally { Object.assign(env, config); }
     assert.deepEqual((await send({ channel: 'voice' }).expect(200)).body, response.body);
   } finally { env.cookingVoice = false; }

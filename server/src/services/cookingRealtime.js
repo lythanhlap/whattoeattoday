@@ -4,7 +4,8 @@ import { cookingContext, openAIEnabled, reserveCall } from './cookingOpenAI.js';
 import { consumeTurn } from './cookingOperations.js';
 
 export function realtimeEnabled() {
-  return env.cookingRealtime && env.cookingVoice && openAIEnabled();
+  const previewEnvironment = ['development', 'test'].includes(env.nodeEnv) && env.appEnv !== 'production';
+  return previewEnvironment && env.cookingRealtime && env.cookingVoice && openAIEnabled();
 }
 
 export async function connectRealtime({ sdp, turn }) {

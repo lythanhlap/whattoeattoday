@@ -3,10 +3,22 @@ import test, { after } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/lib/prisma.js';
+import { validateRegisterInput } from '../src/validators/authValidator.js';
+import { validatePasswordChange } from '../src/validators/profileValidator.js';
 
 const app = createApp();
 const suffix = Date.now().toString().slice(-8);
 let userId;
+
+test('new passwords use the bcrypt UTF-8 byte limit', () => {
+  const identity = { email: 'password-fixture@example.invalid', username: 'password_fixture', displayName: 'Fixture' };
+  const limit = 'ấ'.repeat(24);
+  const overLimit = `${limit}a`;
+  assert.equal(validateRegisterInput({ ...identity, password: limit }).password, limit);
+  assert.equal(validatePasswordChange({ currentPassword: 'old fixture', newPassword: limit }).newPassword, limit);
+  assert.throws(() => validateRegisterInput({ ...identity, password: overLimit }), { code: 'VALIDATION_ERROR', statusCode: 422 });
+  assert.throws(() => validatePasswordChange({ currentPassword: 'old fixture', newPassword: overLimit }), { code: 'VALIDATION_ERROR', statusCode: 422 });
+});
 
 after(async () => {
   if (userId) await prisma.user.delete({ where: { id: userId } });

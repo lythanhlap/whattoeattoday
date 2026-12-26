@@ -10,16 +10,15 @@ import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { optimizedImageUrl } from '../utils/image.js';
 import { buildWebPageJsonLd } from '../utils/seo.js';
 
-function UnavailableRecipe({ recipe }) {
+function UnavailableRecipe() {
   return (
     <article className="recipe-card is-unavailable">
       <span className="recipe-card-media" aria-hidden="true">
         <span className="recipe-card-image recipe-card-placeholder"><Icon name="lock" size={34} /></span>
       </span>
       <div className="recipe-card-body">
-        <p className="recipe-category">{__translateUiText("Không còn khả dụng")}</p>
-        <h2>{__translateUiValue((recipe.title))}</h2>
-        <p className="recipe-card-desc">{__translateUiText("Công thức này đã bị ẩn, bị xóa hoặc tác giả không còn hoạt động. Bạn vẫn có thể bỏ lưu trong kho cá nhân.")}</p>
+        <h2>{__translateUiText("Không còn khả dụng")}</h2>
+        <p className="recipe-card-desc">{__translateUiText("Bạn có thể bỏ lưu công thức trong kho cá nhân.")}</p>
       </div>
     </article>
   );
@@ -72,7 +71,7 @@ export function CollectionPage() {
       )}
       <p className="lead">{__translateUiValue((collection.description || `Các món ăn được lưu bởi ${collection.owner?.profile?.displayName || collection.owner?.username}.`))}</p>
       {collection.bookmarks.length ? <div className="recipe-grid">{collection.bookmarks.map((bookmark) => (bookmark.recipe.available === false
-        ? <UnavailableRecipe key={`${bookmark.userId}-${bookmark.recipeId}`} recipe={bookmark.recipe} />
+        ? <UnavailableRecipe key={`${bookmark.userId}-${bookmark.recipeId}`} />
         : <RecipeCard key={`${bookmark.userId}-${bookmark.recipeId}`} recipe={bookmark.recipe} />))}</div> : <EmptyState title={__translateUiText("Bộ sưu tập chưa có công thức")}><p>{__translateUiText("Hãy lưu một công thức vào bộ sưu tập này.")}</p></EmptyState>}
     </section>
   );
