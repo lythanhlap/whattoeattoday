@@ -2,6 +2,7 @@ import { localizeText as __translateUiText, localizeValue as __translateUiValue,
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/Icon.jsx';
+import { PantryMeals } from '../features/recipes/PantryMeals.jsx';
 import { PantryPhoto } from '../features/recipes/PantryPhoto.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { EmptyState, ErrorState, SkeletonGrid } from '../features/recipes/RecipeStates.jsx';
@@ -237,6 +238,15 @@ export function PantryPage() {
           </div>
         </div>
       </div>
+
+      {itemsKey && (
+        <PantryMeals
+          key={JSON.stringify([itemsKey, staples, missingParam])}
+          items={itemsKey}
+          staples={staples}
+          maxMissing={missingParam === '' ? undefined : Number(missingParam)}
+        />
+      )}
 
       <div className="pantry-results" aria-live="polite" aria-busy={result.status === 'loading'}>
         {result.status === 'idle' && (

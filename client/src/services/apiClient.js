@@ -105,6 +105,12 @@ export const recipeFinderApi = {
     if (maxMissing !== undefined && maxMissing !== null) params.set('maxMissing', String(maxMissing));
     return apiRequest(`/recipes/pantry?${params.toString()}`, { includeMeta: true, signal });
   },
+  pantryMeals: ({ items, staples, maxMissing, signal }) => {
+    const params = new URLSearchParams({ items });
+    if (!staples) params.set('staples', 'false');
+    if (maxMissing !== undefined) params.set('maxMissing', String(maxMissing));
+    return apiRequest(`/recipes/pantry/meals?${params.toString()}`, { signal });
+  },
   pantryAnalysisCapabilities: (signal) => apiRequest('/recipes/pantry/analysis-capabilities', { signal }),
   analyzePantryImage: (image, signal) => apiRequest('/recipes/pantry/analyze-image', {
     method: 'POST',

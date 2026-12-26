@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { pantryMealCatalog, selectPantryMeals } from './pantryMealSelection.js';
 import { findRecipesByIdsInOrder } from './recipeService.js';
 
 // Basic seasonings most kitchens already have. Matched by exact (accent-
@@ -21,12 +22,9 @@ const publicRecipeWhere = Prisma.sql`
 // Escape the normalized search term before placing it inside the two word boundaries.
 const REGEX_ESCAPED_MATCH = String.raw`\\\1`;
 
-export async function findRecipesByPantry({ items, includeStaples = true, maxMissing, page = 1, limit = 12 }) {
-  const take = limit;
-  const skip = (page - 1) * take;
+function pantryScores({ items, includeStaples, recipeScope = Prisma.empty }) {
   const staples = includeStaples ? PANTRY_STAPLES : [];
-
-  const rows = await prisma.$queryRaw(Prisma.sql`
+  return Prisma.sql`
     WITH ingredient_patterns AS MATERIALIZED (
       SELECT '(^|[^[:alnum:]])' ||
         regexp_replace(term, '([[:punct:]])', ${REGEX_ESCAPED_MATCH}, 'g') ||
@@ -54,7 +52,7 @@ export async function findRecipesByPantry({ items, includeStaples = true, maxMis
       FROM recipe_ingredients ri
       JOIN recipes r ON r.id = ri."recipeId"
       JOIN users u ON u.id = r."authorId"
-      WHERE ${publicRecipeWhere}
+      WHERE ${publicRecipeWhere} ${recipeScope}
     ),
     scored AS (
       SELECT h."recipeId" AS id,
@@ -65,6 +63,18 @@ export async function findRecipesByPantry({ items, includeStaples = true, maxMis
       FROM ingredient_hits h
       GROUP BY h."recipeId"
     )
+  `;
+}
+
+function pantryMatch(row) {
+  return { matchedCount: row.matched_count, missingCount: row.missing_count, matched: row.matched, missing: row.missing };
+}
+
+export async function findRecipesByPantry({ items, includeStaples = true, maxMissing, page = 1, limit = 12 }) {
+  const take = limit;
+  const skip = (page - 1) * take;
+  const rows = await prisma.$queryRaw(Prisma.sql`
+    ${pantryScores({ items, includeStaples })}
     SELECT s.id, s.matched_count, s.missing_count, s.matched, s.missing, COUNT(*) OVER()::int AS total
     FROM scored s
     JOIN recipes r ON r.id = s.id
@@ -76,17 +86,39 @@ export async function findRecipesByPantry({ items, includeStaples = true, maxMis
 
   const total = rows[0]?.total ?? 0;
   const recipes = await findRecipesByIdsInOrder(rows.map((row) => row.id));
-  const matchById = new Map(rows.map((row) => [row.id, {
-    matchedCount: row.matched_count,
-    missingCount: row.missing_count,
-    matched: row.matched,
-    missing: row.missing,
-  }]));
+  const matchById = new Map(rows.map((row) => [row.id, pantryMatch(row)]));
 
   return {
     items: recipes.map((recipe) => ({ ...recipe, pantryMatch: matchById.get(recipe.id) })),
     meta: { page, limit: take, total, totalPages: Math.ceil(total / take), items, includeStaples },
   };
+}
+
+export async function findPantryMeals({ items, includeStaples, maxMissing }) {
+  const slugs = Object.values(pantryMealCatalog).flat();
+  const scores = await prisma.$queryRaw(Prisma.sql`
+    ${pantryScores({ items, includeStaples, recipeScope: Prisma.sql`AND r.slug = ANY(${slugs}::text[])` })}
+    SELECT id, matched_count, missing_count, matched, missing FROM scored
+  `);
+  const matches = new Map(scores.map((row) => [row.id, pantryMatch(row)]));
+  const recipes = await prisma.recipe.findMany({
+    where: {
+      id: { in: [...matches.keys()] },
+      status: 'PUBLISHED',
+      visibility: 'PUBLIC',
+      deletedAt: null,
+      hiddenAt: null,
+      author: { status: 'ACTIVE', deletedAt: null },
+      steps: { some: {} },
+    },
+    select: { id: true, slug: true, title: true, coverImage: { select: { secureUrl: true } } },
+  });
+  const bySlug = new Map(recipes.map((recipe) => [recipe.slug, { ...recipe, pantryMatch: matches.get(recipe.id) }]));
+  const options = Object.fromEntries(Object.entries(pantryMealCatalog).map(([role, catalog]) => [
+    role, catalog.map((slug) => bySlug.get(slug)).filter(Boolean),
+  ]));
+  const meals = selectPantryMeals(options, maxMissing);
+  return { meals, options: meals.length ? options : {} };
 }
 
 export async function pickRandomRecipe({ maxTime, categoryId, diet, exclude = [] }) {

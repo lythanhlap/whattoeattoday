@@ -57,6 +57,10 @@ function pantry(query) {
   return request(app).get('/api/v1/recipes/pantry').query(query);
 }
 
+function pantryMeals(query) {
+  return request(app).get('/api/v1/recipes/pantry/meals').query(query);
+}
+
 before(async () => {
   author = await createUser('author');
   bannedAuthor = await createUser('banned');
@@ -89,6 +93,56 @@ test('pantry search ranks recipes by missing ingredients and lists what matched'
   assert.deepEqual(second.pantryMatch.missing, ['Thịt bằm']);
   assert.deepEqual(third.pantryMatch.missing, ['Thịt bằm', 'Nấm rơm'], 'optional ingredients are never missing');
   assert.equal(first.author.status, undefined, 'author status is not exposed');
+});
+
+test('pantry meals rank up to three distinct mains and return public cooking options by role', async () => {
+  const ingredient = `ca chua ${suffix}`;
+  const steps = { create: [{ stepNumber: 1, instruction: 'Prepare the recipe.' }] };
+  const best = await createRecipe(author, 'Best main', [ingredient, 'Muối'], { slug: 'thit-kho-trung', steps });
+  const second = await createRecipe(author, 'Second main', [ingredient, 'Dưa leo'], { slug: 'ca-kho-to', steps });
+  await createRecipe(author, 'Third main', [ingredient, 'Nấm hương', 'Gừng'], { slug: 'ga-kho-gung', steps });
+  await createRecipe(author, 'Fourth main', [ingredient, 'Nấm rơm', 'Tôm', 'Đậu bắp'], { slug: 'tom-rim', steps });
+  const vegetable = await createRecipe(author, 'Vegetable', ['Dưa leo'], { slug: 'rau-muong-xao-toi', steps });
+  const soup = await createRecipe(author, 'Soup', [ingredient, 'dưa leo'], { slug: 'canh-chua-chay', steps });
+  await createRecipe(author, 'Private main', [ingredient], { slug: 'ca-hap-xi-dau', steps, visibility: 'PRIVATE' });
+  await createRecipe(author, 'Hidden soup', [ingredient], { slug: 'canh-chua-ca-loc', steps, hiddenAt: new Date() });
+  await createRecipe(author, 'Unlisted vegetable', [ingredient], { slug: 'nom-hoa-chuoi', steps, visibility: 'UNLISTED' });
+  await createRecipe(author, 'No steps', [ingredient], { slug: 'dau-hu-kho-nam' });
+
+  const response = await pantryMeals({ items: ingredient });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  const { meals, options } = response.body.data;
+  assert.equal(meals.length, 3);
+  assert.equal(new Set(meals.map((meal) => meal.main)).size, 3);
+  assert.deepEqual(meals[0], { main: best.id, vegetable: vegetable.id, soup: soup.id });
+  assert.equal(meals[1].main, second.id);
+  assert.equal(options.main.length, 4);
+  assert.deepEqual(options.vegetable.map(({ id }) => id), [vegetable.id]);
+  assert.deepEqual(options.soup.map(({ id }) => id), [soup.id]);
+  assert.deepEqual(options.vegetable[0].pantryMatch.missing, ['Dưa leo']);
+  assert.equal(options.main[0].author, undefined);
+
+  const capped = await pantryMeals({ items: ingredient, maxMissing: 1 });
+  assert.deepEqual(capped.body.data.meals.map((meal) => meal.main), [best.id, second.id]);
+  const noStaples = await pantryMeals({ items: ingredient, maxMissing: 1, staples: 'false' });
+  assert.deepEqual(noStaples.body.data.meals.map((meal) => meal.main), [second.id]);
+  const ready = await pantryMeals({ items: `${ingredient},Dưa leo`, maxMissing: 0 });
+  assert.ok(ready.body.data.meals.some((meal) => meal.main === best.id));
+
+  const noFullMeal = await pantryMeals({ items: `${ingredient},Muối`, staples: 'false', maxMissing: 0 });
+  assert.deepEqual(noFullMeal.body.data.meals, []);
+  const noMatch = await pantryMeals({ items: `khongco${suffix}` });
+  assert.deepEqual(noMatch.body.data, { meals: [], options: {} });
+
+  for (const query of [{}, { items: ingredient, staples: 'no' }, { items: ingredient, maxMissing: 51 }]) {
+    const invalid = await pantryMeals(query);
+    assert.equal(invalid.status, 422);
+    assert.equal(invalid.body.error.code, 'VALIDATION_ERROR');
+  }
+  await prisma.recipe.update({ where: { id: soup.id }, data: { hiddenAt: new Date() } });
+  const pair = await pantryMeals({ items: `${ingredient},Dưa leo`, maxMissing: 0 });
+  assert.deepEqual(pair.body.data.meals[0], { main: second.id, vegetable: vegetable.id });
 });
 
 test('pantry search treats staples as on hand unless turned off, and supports maxMissing', async () => {

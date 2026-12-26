@@ -255,12 +255,14 @@ GitHub Actions automates verification, container publishing to GitHub Container 
 
 All endpoints use the `/api/v1` prefix and the `{ data, meta, error }` response envelope.
 
+The fridge page (`/tu-lanh`) suggests up to three meals from curated groups of published main dishes, vegetable dishes, and soups. Choose a replacement in the same role, review missing ingredients, and open step-by-step cooking for each dish. `GET /recipes/pantry/meals` accepts the same `items`, `staples`, and `maxMissing` filters as pantry search and returns the suggested meal slots and eligible recipe options by role.
+
 ```text
 Authentication       /auth/register, /auth/login, /auth/refresh, /auth/logout,
                      /auth/logout-all, /auth/me, /auth/change-password
 Recipes              /recipes, /recipes/suggestions, /recipes/:slug,
                      /recipes/:id/publish, /recipes/:id/view
-Recipe finder        /recipes/pantry, /recipes/random, /recipes/pantry/analysis-capabilities, /recipes/pantry/analyze-image
+Recipe finder        /recipes/pantry, /recipes/pantry/meals, /recipes/random, /recipes/pantry/analysis-capabilities, /recipes/pantry/analyze-image
 Search and SEO       /categories, /tags, /trending-keywords, /sitemap.xml,
                      /sitemap-:page.xml, /robots.txt
 Bookmarks            /recipes/:id/bookmark, /me/bookmarks

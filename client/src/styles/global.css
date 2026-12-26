@@ -4220,6 +4220,65 @@ body.cook-mode-active { overflow: hidden; }
 .pantry-segmented button:hover, .picker-choice button:hover { color: var(--green); }
 .pantry-segmented button.is-active, .picker-choice button.is-active { background: var(--green); color: #fdf8ee; }
 
+.pantry-meals { margin-top: 2rem; }
+.pantry-meals h2 { margin-bottom: 0.35rem; }
+.pantry-meals-note { margin: 0 0 0.9rem; color: var(--ink-soft); font-size: 0.9rem; }
+.pantry-meal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.85rem;
+  align-items: start;
+}
+.pantry-meal {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+.pantry-meal-summary {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-deep);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+.pantry-meal-dishes { margin: 0; padding: 0; list-style: none; }
+.pantry-meal-dish {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  align-items: start;
+}
+.pantry-meal-dish + .pantry-meal-dish { border-top: 1px solid var(--line); }
+.pantry-meal-dish > img, .pantry-meal-placeholder {
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+.pantry-meal-placeholder { display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
+.pantry-meal-role, .pantry-meal-dish-missing { margin: 0; font-size: 0.82rem; color: var(--ink-soft); }
+.pantry-meal-name { color: var(--green); font-weight: 700; }
+.pantry-meal-dish-body { overflow-wrap: anywhere; }
+.pantry-meal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.4rem; }
+.pantry-meal-actions .secondary-button, .pantry-meal-actions select {
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.8rem;
+}
+.pantry-meal-actions select {
+  width: auto;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--green);
+  cursor: pointer;
+}
+
 .pantry-results { margin-top: 2rem; }
 .pantry-count { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
 .pantry-result { display: flex; flex-direction: column; gap: 0.6rem; animation: landing-fade-up 0.5s var(--ease-out-soft) both; }
