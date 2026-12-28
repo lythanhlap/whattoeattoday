@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  TIMER_STATUS,
-  addMinutes,
-  createTimer,
-  pauseTimer,
-  resetTimer,
-  resumeTimer,
-} from '../../../utils/cookTimer.js';
+import { applyCommand } from '../../../utils/cookingCommand.js';
 import {
   SESSION_VERSION,
   cookSessionKey,
   createFreshSession,
   hasCookProgress,
   isResumable,
-  normalizeSession,
+  restoreContext,
 } from '../../../utils/cookSession.js';
 import { unlockChime } from './chime.js';
 
@@ -25,137 +18,61 @@ function getStorage() {
   }
 }
 
-function readSession(recipeId, now) {
-  const storage = getStorage();
-  if (!storage) return null;
+function readSession(key, recipe, servings) {
   try {
-    const raw = storage.getItem(cookSessionKey(recipeId));
-    if (!raw) return null;
-    const normalized = normalizeSession(JSON.parse(raw), recipeId, now);
-    if (!normalized || !isResumable(normalized)) {
-      storage.removeItem(cookSessionKey(recipeId));
-      return null;
-    }
-    return normalized;
-  } catch {
-    return null;
-  }
+    return restoreContext(JSON.parse(getStorage()?.getItem(key) ?? 'null'), recipe, servings, Date.now());
+  } catch { return null; }
 }
 
-export function useCookingSession(recipe) {
+export function useCookingSession(recipe, servings, owner) {
   const steps = useMemo(() => (Array.isArray(recipe?.steps) ? recipe.steps : []), [recipe?.steps]);
-  const [initialSession] = useState(() => readSession(recipe?.id, Date.now()));
-  const [session, setSession] = useState(() => {
-    if (initialSession) {
-      const safeIndex = Math.min(initialSession.stepIndex, Math.max(0, steps.length - 1));
-      return { ...initialSession, stepIndex: safeIndex };
-    }
-    return createFreshSession(Date.now());
-  });
-  const [showResume, setShowResume] = useState(() => isResumable(initialSession));
+  const key = cookSessionKey(recipe.id, owner);
+  const [storageFailed, setStorageFailed] = useState(() => !getStorage());
+  const [initial] = useState(() => readSession(key, recipe, servings));
+  const [state, setState] = useState(() => ({
+    sessionId: globalThis.crypto?.randomUUID?.(), revision: 0,
+    session: initial?.session ?? { ...createFreshSession(), servings, omittedIngredientIds: [] },
+  }));
+  const { session } = state;
+  const [showResume, setShowResume] = useState(() => isResumable(initial?.session));
 
   const currentStep = steps[Math.min(session.stepIndex, Math.max(0, steps.length - 1))] || null;
 
   useEffect(() => {
     const storage = getStorage();
     if (!storage || !recipe?.id) return;
+    // Do not extend the TTL or silently accept a changed recipe by simply opening the page.
+    if (showResume && initial?.session === session) return;
     try {
       // A finished or untouched session should not linger and make the next
       // visit look like a resume or inflate the elapsed cooking time.
       if (!hasCookProgress(session)) {
-        storage.removeItem(cookSessionKey(recipe.id));
+        storage.removeItem(key);
         return;
       }
       storage.setItem(
-        cookSessionKey(recipe.id),
+        key,
         JSON.stringify({
           version: SESSION_VERSION,
           recipeId: recipe.id,
+          recipeUpdatedAt: recipe.updatedAt,
           ...session,
           updatedAt: Date.now(),
         }),
       );
     } catch {
-      // Private browsing or a full quota: keep the session in memory only.
+      setStorageFailed(true);
     }
-  }, [recipe?.id, session]);
+  }, [key, recipe?.id, recipe.updatedAt, session, initial, showResume]);
 
-  const goNext = useCallback(() => {
-    setSession((current) => {
-      if (steps.length === 0) return current;
-      const step = steps[Math.min(current.stepIndex, steps.length - 1)];
-      const completedSteps = step
-        ? [...new Set([...current.completedSteps, step.stepNumber])]
-        : current.completedSteps;
-      if (current.stepIndex >= steps.length - 1) {
-        return {
-          ...current,
-          completedSteps,
-          timer: null,
-          finishedAt: Date.now(),
-        };
-      }
-      return {
-        ...current,
-        stepIndex: current.stepIndex + 1,
-        completedSteps,
-        finishedAt: null,
-      };
-    });
-  }, [steps]);
-
-  const goPrev = useCallback(() => {
-    setSession((current) => ({
-      ...current,
-      stepIndex: Math.max(0, current.stepIndex - 1),
-    }));
-  }, []);
-
-  const startTimer = useCallback((durationSeconds, { label, stepNumber } = {}) => {
-    unlockChime();
+  const dispatch = useCallback((action, meta, approval) => {
     const now = Date.now();
-    setSession((current) => {
-      const step = steps[Math.min(current.stepIndex, Math.max(0, steps.length - 1))];
-      const resolvedStepNumber = Number.isInteger(stepNumber)
-        ? stepNumber
-        : (step?.stepNumber ?? current.stepIndex + 1);
-      return {
-        ...current,
-        timer: createTimer({
-          durationSeconds,
-          now,
-          stepNumber: resolvedStepNumber,
-          label: label || `Bước ${resolvedStepNumber}`,
-        }),
-      };
-    });
-  }, [steps]);
+    setState((current) => applyCommand(current, steps, action, now, meta, recipe.ingredients, approval));
+  }, [steps, recipe.ingredients]);
 
-  const updateTimer = useCallback((updater) => {
-    setSession((current) => {
-      if (!current.timer) return current;
-      const next = updater(current.timer, Date.now());
-      if (!next || next === current.timer) return current;
-      return { ...current, timer: next };
-    });
-  }, []);
-
-  const pause = useCallback(() => updateTimer((timer, now) => pauseTimer(timer, now)), [updateTimer]);
-  const resume = useCallback(() => updateTimer((timer, now) => resumeTimer(timer, now)), [updateTimer]);
-  const addOneMinute = useCallback(() => updateTimer((timer, now) => addMinutes(timer, 1, now)), [updateTimer]);
-  const reset = useCallback(() => updateTimer((timer, now) => resetTimer(timer, now)), [updateTimer]);
-  const completeTimer = useCallback(() => {
-    updateTimer((timer) => (timer.status === TIMER_STATUS.RUNNING
-      ? { ...timer, status: TIMER_STATUS.DONE, pausedRemainingMs: null }
-      : timer));
-  }, [updateTimer]);
-
-  const dismissTimer = useCallback(() => {
-    setSession((current) => ({ ...current, timer: null }));
-  }, []);
-
+  const completeTimer = useCallback(() => dispatch({ type: 'EXPIRE' }), [dispatch]);
   const toggleMuted = useCallback(() => {
-    setSession((current) => ({ ...current, muted: !current.muted }));
+    setState((current) => ({ ...current, session: { ...current.session, muted: !current.session.muted } }));
   }, []);
 
   const dismissResume = useCallback(() => setShowResume(false), []);
@@ -164,17 +81,24 @@ export function useCookingSession(recipe) {
     const storage = getStorage();
     if (storage && recipe?.id) {
       try {
-        storage.removeItem(cookSessionKey(recipe.id));
+        storage.removeItem(key);
       } catch {
         // Ignore storage failures.
       }
     }
-    setSession((current) => createFreshSession(Date.now(), current.muted));
+    const sessionId = globalThis.crypto?.randomUUID?.();
+    setState((current) => ({ sessionId, revision: 0, session: { ...createFreshSession(Date.now(), current.session.muted), servings, omittedIngredientIds: [] } }));
     setShowResume(false);
-  }, [recipe?.id]);
+  }, [key, recipe?.id, servings]);
 
   return {
     steps,
+    servings: session.servings,
+    hasProgress: hasCookProgress(session),
+    omittedIngredientIds: session.omittedIngredientIds,
+    storageFailed,
+    changed: initial?.changed,
+    legacy: initial?.legacy,
     currentStep,
     stepIndex: session.stepIndex,
     completedSteps: session.completedSteps,
@@ -183,15 +107,23 @@ export function useCookingSession(recipe) {
     startedAt: session.startedAt,
     finishedAt: session.finishedAt,
     showResume,
-    goNext,
-    goPrev,
-    startTimer,
-    pause,
-    resume,
-    addOneMinute,
-    reset,
+    sessionId: state.sessionId,
+    revision: state.revision,
+    lastTurnId: state.lastTurnId,
+    dispatch,
+    goNext: () => dispatch({ type: 'NEXT_STEP' }),
+    finish: () => dispatch({ type: 'FINISH' }),
+    goPrev: () => dispatch({ type: 'PREV_STEP' }),
+    startTimer: (durationSeconds) => {
+      unlockChime();
+      dispatch({ type: 'START_TIMER', durationSeconds });
+    },
+    pause: () => dispatch({ type: 'PAUSE_TIMER' }),
+    resume: () => dispatch({ type: 'RESUME_TIMER' }),
+    addOneMinute: () => dispatch({ type: 'ADD_MINUTE' }),
+    reset: () => dispatch({ type: 'RESET' }),
     completeTimer,
-    dismissTimer,
+    dismissTimer: () => dispatch({ type: 'DISMISS' }),
     toggleMuted,
     dismissResume,
     restart,

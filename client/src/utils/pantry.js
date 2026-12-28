@@ -39,6 +39,19 @@ export function removePantryItem(items, item) {
   return items.filter((entry) => keyOf(entry) !== key);
 }
 
+export function reviewPantryPhotoItems(items, names) {
+  const fields = names.map((value) => clean(value));
+  const invalid = fields.map((name) => name.length < MIN_LENGTH || name.length > MAX_LENGTH || name.includes(','));
+  const { items: merged, rejected } = addPantryItems(items, fields.filter((_, index) => !invalid[index]).join(','));
+  return {
+    items: merged,
+    invalid,
+    overflow: rejected.overLimit.length > 0,
+    available: MAX_PANTRY_ITEMS - items.length,
+    added: merged.length - items.length,
+  };
+}
+
 // Share of required ingredients already on hand, 0–100.
 export function pantryCoverage(match) {
   if (!match) return 0;

@@ -248,7 +248,7 @@ function BannerManager({ accessToken }) {
               </div>
               <div className="taxonomy-actions">
                 <button className="text-button" type="button" disabled={working} onClick={() => toggleActive(banner)}>
-                  {__translateUiValue((banner.isActive ? 'Tắt' : 'Bật'))}
+                  {__translateUiValue((banner.isActive ? 'Tắt banner' : 'Bật'))}
                 </button>
                 <button className="text-button" type="button" disabled={working} onClick={() => startEdit(banner)}>{__translateUiText("Sửa")}</button>
                 <button className="icon-button" type="button" aria-label={__translateUiValue((`Xóa banner ${banner.title}`))} disabled={working} onClick={() => remove(banner)}>{__translateUiText("×")}</button>
@@ -257,7 +257,7 @@ function BannerManager({ accessToken }) {
           ))}
         </ul>
       )}
-      {state.meta && <p className="pagination-info">Trang {__translateUiValue((state.meta.page))}/{__translateUiValue((state.meta.totalPages || 1))}{__translateUiText(" · ")}{__translateUiValue((state.meta.total))} banner</p>}
+      {state.meta && <p className="pagination-info">{__translateUiText("Trang")} {__translateUiValue((state.meta.page))}/{__translateUiValue((state.meta.totalPages || 1))} · {__translateUiValue((`${state.meta.total} banner`))}</p>}
     </div>
   );
 }
@@ -373,7 +373,7 @@ function ReviewQueue({ accessToken }) {
           ))}
         </div>
       )}
-      {state.meta && <p className="pagination-info">Trang {__translateUiValue((state.meta.page))}/{__translateUiValue((state.meta.totalPages || 1))}{__translateUiText(" · ")}{__translateUiValue((state.meta.total))}{__translateUiText(" công thức")}</p>}
+      {state.meta && <p className="pagination-info">{__translateUiText("Trang")} {__translateUiValue((state.meta.page))}/{__translateUiValue((state.meta.totalPages || 1))} · {__translateUiValue((`${state.meta.total} công thức`))}</p>}
     </div>
   );
 }
@@ -467,7 +467,7 @@ function TaxonomyManager({ accessToken }) {
           <ul className="taxonomy-list">
             {state.categories.map((category) => (
               <li key={category.id}>
-                <div><strong>{__translateUiValue((category.name))}</strong><small>/{__translateUiValue((category.slug))}{__translateUiText(" · ")}{__translateUiValue((category._count?.recipes || 0))}{__translateUiText(" công thức")}</small></div>
+                <div><strong>{__translateUiValue((category.name))}</strong><small>/{__translateUiValue((category.slug))} · {__translateUiValue((`${category._count?.recipes || 0} công thức`))}</small></div>
                 <div className="taxonomy-actions">
                   <button className="text-button" type="button" disabled={working} onClick={() => renameCategory(category)}>{__translateUiText("Đổi tên")}</button>
                   <button className="icon-button" type="button" aria-label={__translateUiValue((`Xóa danh mục ${category.name}`))} disabled={working} onClick={() => removeCategory(category)}>{__translateUiText("×")}</button>
@@ -479,7 +479,7 @@ function TaxonomyManager({ accessToken }) {
       </section>
 
       <section>
-        <h2>Tag <span className="count-badge">{__translateUiValue((state.tags.length))}</span></h2>
+        <h2>{__translateUiText("Thẻ")} <span className="count-badge">{__translateUiValue((state.tags.length))}</span></h2>
         <form className="inline-form" onSubmit={createTag}>
           <label>{__translateUiText("Tên tag")}<input required minLength="2" maxLength="100" value={tagForm.name} onChange={(event) => setTagForm({ name: event.target.value })} /></label>
           <button className="primary-button" type="submit" disabled={working}>{__translateUiText("Thêm tag")}</button>
@@ -488,7 +488,7 @@ function TaxonomyManager({ accessToken }) {
           <ul className="taxonomy-list">
             {state.tags.map((tag) => (
               <li key={tag.id}>
-                <div><strong>{__translateUiValue((tag.name))}</strong><small>/{__translateUiValue((tag.slug))}{__translateUiText(" · ")}{__translateUiValue((tag._count?.recipes || 0))}{__translateUiText(" công thức")}</small></div>
+                <div><strong>{__translateUiValue((tag.name))}</strong><small>/{__translateUiValue((tag.slug))} · {__translateUiValue((`${tag._count?.recipes || 0} công thức`))}</small></div>
                 <div className="taxonomy-actions">
                   <button className="text-button" type="button" disabled={working} onClick={() => renameTag(tag)}>{__translateUiText("Đổi tên")}</button>
                   <button className="icon-button" type="button" aria-label={__translateUiValue((`Xóa tag ${tag.name}`))} disabled={working} onClick={() => removeTag(tag)}>{__translateUiText("×")}</button>

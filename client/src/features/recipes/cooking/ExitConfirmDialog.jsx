@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../../../lib/locale.js';
+import { localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue } from '../../../lib/locale.js';
 import { Icon } from '../../../components/Icon.jsx';
 
 export function ExitConfirmDialog({ open, onStay, onLeave, timerLabel, completedCount, totalSteps }) {
@@ -30,13 +30,13 @@ export function ExitConfirmDialog({ open, onStay, onLeave, timerLabel, completed
         {timerLabel ? (
           <p className="cook-dialog-note">
             <Icon name="timer" size={16} />
-            {__translateUiText("Đồng hồ")} {__translateUiValue(timerLabel)} {__translateUiText("sẽ chạy tiếp khi bạn quay lại.")}
+            <span>{`${__translateUiText("Đồng hồ")} ${__translateUiValue(timerLabel)} ${__translateUiText("sẽ chạy tiếp khi bạn quay lại.")}`}</span>
           </p>
         ) : null}
         {completedCount > 0 ? (
           <p className="cook-dialog-note">
             <Icon name="check" size={16} />
-            {__translateUiText("Đã xong")} {__translateUiValue(completedCount)}/{__translateUiValue(totalSteps)} {__translateUiText("bước.")}
+            <span>{`${__translateUiText("Đã xong")} ${__translateUiValue(completedCount)}/${__translateUiValue(totalSteps)} ${localizeUnit(totalSteps, 'bước')}.`}</span>
           </p>
         ) : null}
         <div className="cook-dialog-actions">

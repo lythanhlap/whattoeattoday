@@ -1,10 +1,11 @@
 import { TIMER_STATUS, settleTimer } from './cookTimer.js';
 
-export const SESSION_VERSION = 1;
+export const SESSION_VERSION = 2;
 export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 export const SESSION_STORAGE_PREFIX = 'bepnha.cook-session:';
 
-export function cookSessionKey(recipeId) {
+export function cookSessionKey(recipeId, owner) {
+  if (owner) return `${SESSION_STORAGE_PREFIX}${owner}:${recipeId}`;
   return `${SESSION_STORAGE_PREFIX}${recipeId}`;
 }
 
@@ -38,8 +39,8 @@ export function normalizeTimer(timer, now = Date.now()) {
  * are rejected so they cannot be resumed by mistake.
  */
 export function normalizeSession(saved, recipeId, now = Date.now()) {
-  if (!saved || saved.version !== SESSION_VERSION || saved.recipeId !== recipeId) return null;
-  if (!Number.isFinite(Number(saved.updatedAt)) || now - Number(saved.updatedAt) > SESSION_TTL_MS) return null;
+  if (!saved || ![1, SESSION_VERSION].includes(saved.version) || saved.recipeId !== recipeId) return null;
+  if (!Number.isFinite(Number(saved.updatedAt)) || Number(saved.updatedAt) > now || now - Number(saved.updatedAt) > SESSION_TTL_MS) return null;
   if (Number.isFinite(Number(saved.finishedAt)) && Number(saved.finishedAt) > 0) return null;
 
   const completedSteps = Array.isArray(saved.completedSteps)
@@ -70,12 +71,45 @@ export function createFreshSession(now = Date.now(), muted = false) {
 export function isResumable(session) {
   return Boolean(session)
     && !session.finishedAt
-    && (session.stepIndex > 0 || session.completedSteps.length > 0 || Boolean(session.timer));
+    && (session.stepIndex > 0 || session.completedSteps.length > 0 || Boolean(session.timer)
+      || session.servingsChanged === true || session.omittedIngredientIds?.length > 0);
 }
 
 /** A session with nothing worth resuming should not take up storage. */
 export function hasCookProgress(session) {
-  return Boolean(session)
-    && !session.finishedAt
-    && (session.stepIndex > 0 || session.completedSteps.length > 0 || Boolean(session.timer));
+  return isResumable(session);
+}
+
+export function restoreContext(saved, recipe, servings, now) {
+  const session = normalizeSession(saved, recipe.id, now);
+  if (!session) return null;
+  const legacy = saved.version === 1;
+  const changed = !legacy && saved.recipeUpdatedAt !== recipe.updatedAt;
+  const keep = !legacy && !changed;
+  const ids = keep && Array.isArray(saved.omittedIngredientIds) ? saved.omittedIngredientIds : [];
+  const restored = {
+    ...session,
+    stepIndex: Math.min(session.stepIndex, Math.max(recipe.steps.length - 1, 0)),
+    completedSteps: session.completedSteps.filter(number => recipe.steps.some(step => step.stepNumber === number)),
+    servings: keep && Number.isInteger(saved.servings) && saved.servings > 0 ? saved.servings : servings,
+    servingsChanged: keep && saved.servingsChanged === true,
+    omittedIngredientIds: [...new Set(ids.filter(id => recipe.ingredients?.some(row => row.id === id)))].slice(0, 20),
+  };
+  if (restored.timer && !recipe.steps.some(step => step.stepNumber === restored.timer.stepNumber)) {
+    restored.timer.stepNumber = null;
+  }
+  if (changed && restored.timer) {
+    restored.timer.label = 'Phiên trước · ' + restored.timer.label.replace(/^Phiên trước · /, '');
+    restored.timer.stepNumber = null;
+  }
+  return isResumable(restored) ? { session: restored, changed, legacy } : null;
+}
+
+export function clearCookingSessions(owner) {
+  try {
+    const prefix = owner ? SESSION_STORAGE_PREFIX + owner + ':' : SESSION_STORAGE_PREFIX;
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith(prefix) && !key.slice(prefix.length).includes(':')) window.localStorage.removeItem(key);
+    }
+  } catch { /* Storage is optional. */ }
 }

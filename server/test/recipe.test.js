@@ -106,6 +106,7 @@ test('recipe ownership is enforced and owner can view private recipe by slug', a
 
   const ownerView = await request(app).get(`/api/v1/recipes/${recipe.slug}`).set('Authorization', `Bearer ${owner.token}`);
   assert.equal(ownerView.status, 200);
+  assert.equal(ownerView.headers['cache-control'], 'no-store');
   assert.equal(ownerView.body.data.recipe.id, recipe.id);
 
   const otherView = await request(app).get(`/api/v1/recipes/${recipe.slug}`).set('Authorization', `Bearer ${other.token}`);
@@ -234,7 +235,12 @@ test('moderator can resolve recipe report and admin can inspect audit log', asyn
     ingredients: [{ displayName: 'Nguyên liệu' }],
     steps: [{ instruction: 'Thực hiện.' }],
   });
-  await prisma.recipe.update({ where: { id: created.body.data.recipe.id }, data: { status: 'PUBLISHED', visibility: 'PUBLIC', publishedAt: new Date() } });
+  const detailUrl = `/api/v1/recipes/${created.body.data.recipe.slug}`;
+  await request(app).get(detailUrl).set('Authorization', `Bearer ${moderator.token}`).expect(404);
+  await request(app).get(detailUrl).set('Authorization', `Bearer ${admin.token}`).expect(200);
+  await prisma.recipe.update({ where: { id: created.body.data.recipe.id }, data: { status: 'PUBLISHED', publishedAt: new Date() } });
+  await request(app).get(detailUrl).set('Authorization', `Bearer ${moderator.token}`).expect(404);
+  await prisma.recipe.update({ where: { id: created.body.data.recipe.id }, data: { visibility: 'PUBLIC' } });
   const report = await request(app).post(`/api/v1/recipes/${created.body.data.recipe.id}/report`).set('Authorization', `Bearer ${reporter.token}`).send({ reason: 'SPAM', description: 'Nội dung kiểm thử.' });
   assert.equal(report.status, 201);
   const regularQueue = await request(app).get('/api/v1/moderation/reports').set('Authorization', `Bearer ${reporter.token}`);
@@ -245,6 +251,9 @@ test('moderator can resolve recipe report and admin can inspect audit log', asyn
   assert.equal(resolved.status, 200);
   const hidden = await prisma.recipe.findUnique({ where: { id: created.body.data.recipe.id }, select: { hiddenAt: true } });
   assert.ok(hidden.hiddenAt);
+  await request(app).get(detailUrl).expect(404);
+  const moderationView = await request(app).get(detailUrl).set('Authorization', `Bearer ${moderator.token}`).expect(200);
+  assert.ok(moderationView.body.data.recipe.hiddenAt);
   const publicList = await request(app).get('/api/v1/recipes').query({ q: 'moderation fixture' });
   assert.equal(publicList.body.data.some((recipe) => recipe.id === created.body.data.recipe.id), false);
   const audit = await request(app).get('/api/v1/moderation/audit-logs').set('Authorization', `Bearer ${admin.token}`);

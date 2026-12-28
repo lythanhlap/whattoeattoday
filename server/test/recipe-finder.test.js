@@ -57,6 +57,10 @@ function pantry(query) {
   return request(app).get('/api/v1/recipes/pantry').query(query);
 }
 
+function pantryMeals(query) {
+  return request(app).get('/api/v1/recipes/pantry/meals').query(query);
+}
+
 before(async () => {
   author = await createUser('author');
   bannedAuthor = await createUser('banned');
@@ -91,6 +95,56 @@ test('pantry search ranks recipes by missing ingredients and lists what matched'
   assert.equal(first.author.status, undefined, 'author status is not exposed');
 });
 
+test('pantry meals rank up to three distinct mains and return public cooking options by role', async () => {
+  const ingredient = `ca chua ${suffix}`;
+  const steps = { create: [{ stepNumber: 1, instruction: 'Prepare the recipe.' }] };
+  const best = await createRecipe(author, 'Best main', [ingredient, 'Muối'], { slug: 'thit-kho-trung', steps });
+  const second = await createRecipe(author, 'Second main', [ingredient, 'Dưa leo'], { slug: 'ca-kho-to', steps });
+  await createRecipe(author, 'Third main', [ingredient, 'Nấm hương', 'Gừng'], { slug: 'ga-kho-gung', steps });
+  await createRecipe(author, 'Fourth main', [ingredient, 'Nấm rơm', 'Tôm', 'Đậu bắp'], { slug: 'tom-rim', steps });
+  const vegetable = await createRecipe(author, 'Vegetable', ['Dưa leo'], { slug: 'rau-muong-xao-toi', steps });
+  const soup = await createRecipe(author, 'Soup', [ingredient, 'dưa leo'], { slug: 'canh-chua-chay', steps });
+  await createRecipe(author, 'Private main', [ingredient], { slug: 'ca-hap-xi-dau', steps, visibility: 'PRIVATE' });
+  await createRecipe(author, 'Hidden soup', [ingredient], { slug: 'canh-chua-ca-loc', steps, hiddenAt: new Date() });
+  await createRecipe(author, 'Unlisted vegetable', [ingredient], { slug: 'nom-hoa-chuoi', steps, visibility: 'UNLISTED' });
+  await createRecipe(author, 'No steps', [ingredient], { slug: 'dau-hu-kho-nam' });
+
+  const response = await pantryMeals({ items: ingredient });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  const { meals, options } = response.body.data;
+  assert.equal(meals.length, 3);
+  assert.equal(new Set(meals.map((meal) => meal.main)).size, 3);
+  assert.deepEqual(meals[0], { main: best.id, vegetable: vegetable.id, soup: soup.id });
+  assert.equal(meals[1].main, second.id);
+  assert.equal(options.main.length, 4);
+  assert.deepEqual(options.vegetable.map(({ id }) => id), [vegetable.id]);
+  assert.deepEqual(options.soup.map(({ id }) => id), [soup.id]);
+  assert.deepEqual(options.vegetable[0].pantryMatch.missing, ['Dưa leo']);
+  assert.equal(options.main[0].author, undefined);
+
+  const capped = await pantryMeals({ items: ingredient, maxMissing: 1 });
+  assert.deepEqual(capped.body.data.meals.map((meal) => meal.main), [best.id, second.id]);
+  const noStaples = await pantryMeals({ items: ingredient, maxMissing: 1, staples: 'false' });
+  assert.deepEqual(noStaples.body.data.meals.map((meal) => meal.main), [second.id]);
+  const ready = await pantryMeals({ items: `${ingredient},Dưa leo`, maxMissing: 0 });
+  assert.ok(ready.body.data.meals.some((meal) => meal.main === best.id));
+
+  const noFullMeal = await pantryMeals({ items: `${ingredient},Muối`, staples: 'false', maxMissing: 0 });
+  assert.deepEqual(noFullMeal.body.data.meals, []);
+  const noMatch = await pantryMeals({ items: `khongco${suffix}` });
+  assert.deepEqual(noMatch.body.data, { meals: [], options: {} });
+
+  for (const query of [{}, { items: ingredient, staples: 'no' }, { items: ingredient, maxMissing: 51 }]) {
+    const invalid = await pantryMeals(query);
+    assert.equal(invalid.status, 422);
+    assert.equal(invalid.body.error.code, 'VALIDATION_ERROR');
+  }
+  await prisma.recipe.update({ where: { id: soup.id }, data: { hiddenAt: new Date() } });
+  const pair = await pantryMeals({ items: `${ingredient},Dưa leo`, maxMissing: 0 });
+  assert.deepEqual(pair.body.data.meals[0], { main: second.id, vegetable: vegetable.id });
+});
+
 test('pantry search treats staples as on hand unless turned off, and supports maxMissing', async () => {
   const withStaples = await createRecipe(author, `Rau luộc ${suffix}`, [`Rau ${ZX} non`, 'Muối', 'Đường']);
 
@@ -108,7 +162,7 @@ test('pantry search treats staples as on hand unless turned off, and supports ma
   assert.deepEqual(recipe.pantryMatch.missing, ['Muối', 'Đường']);
 });
 
-test('pantry search ignores accents and case, and treats LIKE wildcards literally', async () => {
+test('pantry search ignores accents and case, and treats pattern characters literally', async () => {
   const accented = await createRecipe(author, `Trứng chiên ${suffix}`, [`Trứng ${ZQ}ă`]);
 
   const plain = await pantry({ items: `TRUNG ${ZQ.toUpperCase()}A` });
@@ -118,6 +172,47 @@ test('pantry search ignores accents and case, and treats LIKE wildcards literall
   const wildcard = await pantry({ items: '%%' });
   assert.equal(wildcard.status, 200);
   assert.equal(wildcard.body.meta.total, 0);
+});
+
+test('pantry search matches whole words across punctuation and keeps pattern characters literal', async () => {
+  const chili = await createRecipe(author, `Ớt tươi ${suffix}`, ['Tỏi,(ớt xanh)']);
+  const flour = await createRecipe(author, `Bột ${suffix}`, ['Bột idli pha sẵn']);
+  const literal = await createRecipe(author, `Ký tự ${suffix}`, [`${ZQ}(_%%.*) gia vị`]);
+
+  const response = await pantry({ items: 'OT', limit: 24 });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.data.find((item) => item.id === chili.id)?.pantryMatch.matched, ['Tỏi,(ớt xanh)']);
+  assert.equal(response.body.data.some((item) => item.id === flour.id), false);
+
+  const exact = await pantry({ items: `${ZQ}(_%%.*)` });
+  assert.equal(exact.status, 200);
+  assert.deepEqual(exact.body.data.map((item) => item.id), [literal.id]);
+
+  const phrase = await pantry({ items: 'Ớt xanh' });
+  assert.equal(phrase.status, 200);
+  assert.deepEqual(phrase.body.data.find((item) => item.id === chili.id)?.pantryMatch.matched, ['Tỏi,(ớt xanh)']);
+});
+
+test('generic chili leaves bell pepper missing even when other ingredients match', async () => {
+  const tomato = `Cà chua ${ZQ}`;
+  const bellPepper = 'Ớt chuông xanh';
+  const soup = await createRecipe(author, `Súp lạnh ${suffix}`, [tomato, bellPepper]);
+  const mixed = await createRecipe(author, `Ớt trộn ${suffix}`, [tomato, 'Ớt chuông xanh, ớt đỏ']);
+
+  const chili = await pantry({ items: `${ZQ},OT` });
+  assert.equal(chili.status, 200);
+  assert.deepEqual(chili.body.data.find(({ id }) => id === soup.id)?.pantryMatch, {
+    matchedCount: 1, missingCount: 1, matched: [tomato], missing: [bellPepper],
+  });
+  assert.deepEqual(chili.body.data.find(({ id }) => id === mixed.id)?.pantryMatch.missing, []);
+
+  const ready = await pantry({ items: `${ZQ},ớt`, maxMissing: 0 });
+  assert.equal(ready.status, 200);
+  assert.equal(ready.body.data.some(({ id }) => id === soup.id), false);
+
+  const bell = await pantry({ items: `${ZQ},ot chuong`, maxMissing: 0 });
+  assert.equal(bell.status, 200);
+  assert.deepEqual(bell.body.data.find(({ id }) => id === soup.id)?.pantryMatch.matched, [tomato, bellPepper]);
 });
 
 test('pantry search never returns non-public recipes', async () => {

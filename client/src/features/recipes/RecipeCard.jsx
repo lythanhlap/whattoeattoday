@@ -49,8 +49,8 @@ export function RecipeCard({ recipe }) {
           )}
         </div>
         <div className="recipe-card-social">
-          <span><Icon name="bookmark" size={15} />{__translateUiValue((recipe.saveCount ?? 0))}{__translateUiText(" lượt lưu")}</span>
-          <span><Icon name="image" size={15} />{__translateUiValue((recipe.cookSnapCount ?? 0))}{__translateUiText(" ảnh đã nấu")}</span>
+          <span><Icon name="bookmark" size={15} />{__translateUiValue((`${recipe.saveCount ?? 0} lượt lưu`))}</span>
+          <span><Icon name="image" size={15} />{__translateUiValue((`${recipe.cookSnapCount ?? 0} ảnh đã nấu`))}</span>
         </div>
       </div>
     </article>

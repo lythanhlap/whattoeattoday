@@ -18,8 +18,19 @@ import { IngredientDrawer } from './IngredientDrawer.jsx';
 import { ExitConfirmDialog } from './ExitConfirmDialog.jsx';
 import { CookingComplete } from './CookingComplete.jsx';
 
-export function CookingStage({ recipe, servings, isAuthenticated, onExit, onShare }) {
-  const session = useCookingSession(recipe);
+import { useAssistantTrial } from './useAssistantTrial.js';
+import { AssistantPanel } from './AssistantPanel.jsx';
+import { canAssist } from './assistant.js';
+
+export function CookingStage({ recipe, servings: requested, owner, isAuthenticated, onExit, onShare, assistant }) {
+  const [showAssistant, setShowAssistant] = useState(assistant);
+  const session = useCookingSession(recipe, requested, owner);
+  const servings = session.servings;
+  const trial = useAssistantTrial(assistant && canAssist(recipe), session);
+  const leave = () => {
+    trial.end('exit');
+    onExit();
+  };
   const activeTimer = session.timer;
   const activeStep = session.currentStep;
   const completeTimer = session.completeTimer;
@@ -135,7 +146,12 @@ export function CookingStage({ recipe, servings, isAuthenticated, onExit, onShar
 
   const handleNext = () => {
     setDirection('forward');
-    session.goNext();
+    if (isLastStep) {
+      if (activeTimer && remainingMs > 0 && !window.confirm(__translateUiText('Dừng đồng hồ và hoàn thành món ăn?'))) return;
+      session.finish();
+    } else {
+      session.goNext();
+    }
   };
 
   const handlePrev = () => {
@@ -145,8 +161,8 @@ export function CookingStage({ recipe, servings, isAuthenticated, onExit, onShar
   };
 
   const requestExit = () => {
-    if (session.stepIndex === 0 && !session.timer && session.completedSteps.length === 0) {
-      onExit();
+    if (!session.hasProgress) {
+      leave();
       return;
     }
     setExitOpen(true);
@@ -234,7 +250,9 @@ export function CookingStage({ recipe, servings, isAuthenticated, onExit, onShar
             <span className="cook-resume-icon" aria-hidden="true"><Icon name="book" size={20} /></span>
             <div>
               <strong>{__translateUiText("Tiếp tục từ bước")} {__translateUiValue(session.stepIndex + 1)}?</strong>
-              <p>{__translateUiText("Tiến trình trước đó đã được khôi phục trên thiết bị này.")}</p>
+              <p>{__translateUiText(session.changed ? 'Công thức đã đổi. Kiểm tra lại bước và khẩu phần.'
+                : session.legacy ? 'Phiên cũ thiếu khẩu phần. Hãy kiểm tra lại số phần.'
+                  : 'Tiến trình trước đó đã được khôi phục trên thiết bị này.')} {servings} {__translateUiText('phần')}</p>
             </div>
             <div className="cook-resume-actions">
               <button className="cook-control" type="button" onClick={session.restart}>{__translateUiText("Bắt đầu lại")}</button>
@@ -271,6 +289,11 @@ export function CookingStage({ recipe, servings, isAuthenticated, onExit, onShar
           )}
         </div>
 
+        {showAssistant && canAssist(recipe) && !session.showResume && (
+          <AssistantPanel key={session.sessionId} recipe={recipe} servings={servings}
+            session={session} trial={trial} suspended={drawerOpen || exitOpen} onClose={() => setShowAssistant(false)} />
+        )}
+
         <div className="cook-tools">
           <button className="cook-tool" type="button" onClick={() => { setDrawerSection('ingredients'); setDrawerOpen(true); }}>
             <Icon name="utensils" size={16} />
@@ -298,7 +321,7 @@ export function CookingStage({ recipe, servings, isAuthenticated, onExit, onShar
 
         <p className="cook-autosave">
           <Icon name="check" size={14} />
-          {__translateUiText("Tiến trình được lưu tự động trên thiết bị này.")}
+          {__translateUiText(session.storageFailed ? 'Không thể lưu. Đóng trang có thể mất tiến độ.' : 'Tiến trình được lưu tự động trên thiết bị này.')}
         </p>
       </main>
 
@@ -324,7 +347,7 @@ export function CookingStage({ recipe, servings, isAuthenticated, onExit, onShar
       <ExitConfirmDialog
         open={exitOpen}
         onStay={() => setExitOpen(false)}
-        onLeave={onExit}
+        onLeave={leave}
         timerLabel={session.timer?.label || ''}
         completedCount={session.completedSteps.length}
         totalSteps={session.steps.length}

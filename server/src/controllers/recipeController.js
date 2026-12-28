@@ -12,6 +12,7 @@ export async function createRecipeController(request, response, next) {
 export async function listRecipesController(request, response, next) {
   try {
     const mine = request.query.mine === 'true';
+    if (mine) response.set('Cache-Control', 'no-store');
     if (mine && !request.auth?.userId) {
       const error = new Error('Authentication required');
       error.statusCode = 401;
@@ -31,7 +32,9 @@ export async function suggestRecipesController(request, response, next) {
   } catch (error) { next(error); }
 }
 
-export async function getRecipeController(request, response, next) {  try {
+export async function getRecipeController(request, response, next) {
+  response.set('Cache-Control', 'no-store');
+  try {
     const recipe = await getRecipeBySlug(request.params.slug, request.auth?.userId, request.auth?.role);
     response.status(200).json({ data: { recipe }, meta: {}, error: null });
   } catch (error) { next(error); }

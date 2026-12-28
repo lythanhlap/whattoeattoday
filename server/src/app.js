@@ -6,6 +6,8 @@ import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import { healthRoutes } from './routes/healthRoutes.js';
 import { authRoutes } from './routes/authRoutes.js';
 import { recipeRoutes } from './routes/recipeRoutes.js';
+import { cookingAssistantRoutes, turnParseError } from './routes/cookingAssistantRoutes.js';
+import { pantryImageRoutes } from './routes/pantryImageRoutes.js';
 import { taxonomyRoutes } from './routes/taxonomyRoutes.js';
 import { communityRoutes } from './routes/communityRoutes.js';
 import { adminRoutes } from './routes/adminRoutes.js';
@@ -19,9 +21,15 @@ import { robotsController, sitemapController, sitemapPageController } from './co
 export function createApp({ publicDir } = {}) {
   const app = express();
 
-  if (publicDir) app.set('trust proxy', 1);
+  if (env.trustProxy !== false) {
+    app.set('trust proxy', env.trustProxy);
+  } else if (publicDir) {
+    app.set('trust proxy', 1);
+  }
   app.use(cors({ origin: env.corsOrigin, credentials: true }));
+  app.use('/api/v1/recipes/pantry', pantryImageRoutes);
   app.use(express.json());
+  if (env.cookingAssistant) app.use('/api/v1/cooking-assistant', turnParseError, cookingAssistantRoutes);
   app.use(cookieParser());
   app.get('/sitemap.xml', sitemapController);
   app.get('/sitemap-:page.xml', sitemapPageController);

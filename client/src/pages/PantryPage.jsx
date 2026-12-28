@@ -1,12 +1,15 @@
-import { localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
-import { useEffect, useRef, useState } from 'react';
+import { localizeText as __translateUiText, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/Icon.jsx';
+import { PantryMeals } from '../features/recipes/PantryMeals.jsx';
+import { PantryPhoto } from '../features/recipes/PantryPhoto.jsx';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { EmptyState, ErrorState, SkeletonGrid } from '../features/recipes/RecipeStates.jsx';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { recipeFinderApi } from '../services/apiClient.js';
 import { MAX_PANTRY_ITEMS, addPantryItems, pantryCoverage, parsePantryParam, removePantryItem } from '../utils/pantry.js';
+import { buildWebPageJsonLd } from '../utils/seo.js';
 
 const PAGE_SIZE = 12;
 const QUICK_ITEMS = ['Trứng gà', 'Cà chua', 'Hành tây', 'Tỏi', 'Thịt ba chỉ', 'Tôm', 'Đậu phụ', 'Khoai tây', 'Cà rốt', 'Nấm', 'Sữa tươi', 'Bột mì'];
@@ -34,6 +37,7 @@ function PantryMatch({ match }) {
 }
 
 export function PantryPage() {
+  const { locale } = useLocale();
   const [searchParams, setSearchParams] = useSearchParams();
   const items = parsePantryParam(searchParams.get('items'));
   const itemsKey = items.join(',');
@@ -45,28 +49,55 @@ export function PantryPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const inputRef = useRef(null);
+  const moreRequest = useRef(null);
+
+  const pantryDescription = 'Nhập nguyên liệu đang có, Bếp Nhà gợi ý những món bạn nấu được ngay.';
+  const pantryJsonLd = useMemo(
+    () => buildWebPageJsonLd({
+      origin: window.location.origin,
+      path: '/tu-lanh',
+      name: 'Nấu từ tủ lạnh | Bếp Nhà',
+      description: pantryDescription,
+      locale,
+      breadcrumbs: [
+        { name: 'Trang chủ', path: '/' },
+        { name: 'Tủ lạnh', path: '/tu-lanh' },
+      ],
+    }),
+    [locale],
+  );
 
   useDocumentMeta({
     title: 'Nấu từ tủ lạnh | Bếp Nhà',
-    description: 'Nhập nguyên liệu đang có, Bếp Nhà gợi ý những món bạn nấu được ngay.',
+    description: pantryDescription,
+    keywords: 'nấu từ tủ lạnh, gợi ý món ăn theo nguyên liệu, tận dụng thực phẩm, Bếp Nhà',
+    url: `${window.location.origin}/tu-lanh`,
+    jsonLd: pantryJsonLd,
+    noindex: items.length > 0,
   });
 
   useEffect(() => {
+    setLoadingMore(false);
     if (!itemsKey) {
       setResult({ status: 'idle', items: [], meta: null, error: null });
       return undefined;
     }
-    let cancelled = false;
+    const request = new AbortController();
     setResult((current) => ({ ...current, status: 'loading', error: null }));
     recipeFinderApi.pantry({
       items: itemsKey.split(','),
       staples,
       maxMissing: missingParam === '' ? undefined : Number(missingParam),
       limit: PAGE_SIZE,
+      signal: request.signal,
     })
-      .then((payload) => { if (!cancelled) setResult({ status: 'success', items: payload.data, meta: payload.meta, error: null }); })
-      .catch((error) => { if (!cancelled) setResult({ status: 'error', items: [], meta: null, error }); });
-    return () => { cancelled = true; };
+      .then((payload) => { if (!request.signal.aborted) setResult({ status: 'success', items: payload.data, meta: payload.meta, error: null }); })
+      .catch((error) => { if (!request.signal.aborted) setResult({ status: 'error', items: [], meta: null, error }); });
+    return () => {
+      request.abort();
+      moreRequest.current?.abort();
+      moreRequest.current = null;
+    };
   }, [itemsKey, staples, missingParam, reloadKey]);
 
   const updateParams = (changes) => {
@@ -82,8 +113,8 @@ export function PantryPage() {
 
   const addItems = (input) => {
     const { items: nextItems, rejected } = addPantryItems(items, input);
-    if (rejected.overLimit.length) setNotice(__translateUiText(`Tối đa ${MAX_PANTRY_ITEMS} nguyên liệu mỗi lần tìm.`));
-    else if (rejected.tooShort.length || rejected.tooLong.length) setNotice(__translateUiText('Tên nguyên liệu cần từ 2 đến 50 ký tự.'));
+    if (rejected.overLimit.length) setNotice(`Tối đa ${MAX_PANTRY_ITEMS} nguyên liệu mỗi lần tìm.`);
+    else if (rejected.tooShort.length || rejected.tooLong.length) setNotice('Tên nguyên liệu cần từ 2 đến 50 ký tự.');
     else setNotice('');
     if (nextItems.length !== items.length) setItems(nextItems);
   };
@@ -105,7 +136,9 @@ export function PantryPage() {
   };
 
   const loadMore = async () => {
-    if (!result.meta || loadingMore) return;
+    if (!result.meta || moreRequest.current) return;
+    const request = new AbortController();
+    moreRequest.current = request;
     setLoadingMore(true);
     try {
       const payload = await recipeFinderApi.pantry({
@@ -114,12 +147,18 @@ export function PantryPage() {
         maxMissing: missingParam === '' ? undefined : Number(missingParam),
         page: result.meta.page + 1,
         limit: PAGE_SIZE,
+        signal: request.signal,
       });
-      setResult((current) => ({ ...current, items: [...current.items, ...payload.data], meta: payload.meta }));
+      if (!request.signal.aborted) {
+        setResult((current) => ({ ...current, items: [...current.items, ...payload.data], meta: payload.meta }));
+      }
     } catch (error) {
-      setNotice(error.message || __translateUiText('Không thể tải thêm. Vui lòng thử lại.'));
+      if (!request.signal.aborted) setNotice(error.message || 'Không thể tải thêm. Vui lòng thử lại.');
     } finally {
-      setLoadingMore(false);
+      if (moreRequest.current === request) {
+        moreRequest.current = null;
+        setLoadingMore(false);
+      }
     }
   };
 
@@ -137,13 +176,18 @@ export function PantryPage() {
       </div>
 
       <div className="pantry-panel">
+        <PantryPhoto items={items} onApply={(nextItems) => {
+          setNotice('');
+          setItems(nextItems);
+          inputRef.current?.focus();
+        }} />
         <form className="pantry-input" onSubmit={submitDraft} onClick={() => inputRef.current?.focus()}>
           <Icon name="utensils" size={20} />
           <ul className="pantry-chips" aria-label={__translateUiText("Nguyên liệu đang có")}>
             {items.map((item) => (
               <li key={item} className="pantry-chip">
-                {item}
-                <button type="button" onClick={() => setItems(removePantryItem(items, item))} aria-label={__translateUiValue((`Bỏ nguyên liệu ${item}`))}>
+                {__translateUiValue((item))}
+                <button type="button" onClick={() => setItems(removePantryItem(items, item))} aria-label={__translateUiValue((`Bỏ nguyên liệu ${__translateUiValue(item)}`))}>
                   <Icon name="close" size={13} />
                 </button>
               </li>
@@ -160,14 +204,14 @@ export function PantryPage() {
           />
           <button className="primary-button" type="submit" disabled={!draft.trim()}>{__translateUiText("Thêm")}</button>
         </form>
-        {notice && <p className="pantry-notice" role="status">{notice}</p>}
+        {notice && <p className="pantry-notice" role="status">{__translateUiValue((notice))}</p>}
 
         {quickItems.length > 0 && items.length < MAX_PANTRY_ITEMS && (
           <div className="pantry-quick" aria-label={__translateUiText("Thêm nhanh")}>
             <span>{__translateUiText("Thêm nhanh:")}</span>
             {quickItems.slice(0, 8).map((item) => (
               <button key={item} type="button" className="keyword-chip" onClick={() => addItems(item)}>
-                <Icon name="plus" size={13} />{item}
+                <Icon name="plus" size={13} />{__translateUiValue((item))}
               </button>
             ))}
           </div>
@@ -194,6 +238,15 @@ export function PantryPage() {
           </div>
         </div>
       </div>
+
+      {itemsKey && (
+        <PantryMeals
+          key={JSON.stringify([itemsKey, staples, missingParam])}
+          items={itemsKey}
+          staples={staples}
+          maxMissing={missingParam === '' ? undefined : Number(missingParam)}
+        />
+      )}
 
       <div className="pantry-results" aria-live="polite" aria-busy={result.status === 'loading'}>
         {result.status === 'idle' && (

@@ -1,5 +1,5 @@
-import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getIntlLocale, localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { RecipeRating } from '../features/recipes/RecipeRating.jsx';
@@ -10,6 +10,7 @@ import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { StartCookingBanner } from '../features/recipes/cooking/StartCookingBanner.jsx';
 import { scaleQuantity } from '../utils/quantity.js';
 import { optimizedImageUrl } from '../utils/image.js';
+import { buildRecipeJsonLd } from '../utils/seo.js';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { Icon } from '../components/Icon.jsx';
 
@@ -75,10 +76,20 @@ function Avatar({ person, size = 40 }) {
 
 export function RecipeDetailPage() {
   const { slug } = useParams();
+  const { user, accessToken, isLoading } = useAuth();
+  if (isLoading) return <LoadingState label="Đang tải công thức..." />;
+
+  // Reset recipe data and account-specific form state when the viewer changes.
+  const detailKey = JSON.stringify([slug, user?.id, user?.role, Boolean(accessToken)]);
+  return <RecipeDetail key={detailKey} slug={slug} user={user} accessToken={accessToken} />;
+}
+
+function RecipeDetail({ slug, user, accessToken }) {
+  const { locale } = useLocale();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, accessToken } = useAuth();
   const [state, setState] = useState({ status: 'loading', recipe: null, error: null });
+  const [retry, setRetry] = useState(0);
   const [saved, setSaved] = useState(false);
   const [ratingSummary, setRatingSummary] = useState(null);
   const [bookmarking, setBookmarking] = useState(false);
@@ -107,17 +118,16 @@ export function RecipeDetailPage() {
   const [editingCooksnapId, setEditingCooksnapId] = useState(null);
   const [editCaption, setEditCaption] = useState('');
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    let active = true;
     setState({ status: 'loading', recipe: null, error: null });
-    try {
-      const result = await recipeApi.getBySlug(slug, accessToken);
-      setState({ status: 'success', recipe: result.recipe, error: null });
-    } catch (error) {
-      setState({ status: error.code === 'RECIPE_NOT_FOUND' ? 'not-found' : 'error', recipe: null, error });
-    }
-  }, [accessToken, slug]);
-
-  useEffect(() => { load(); }, [load]);
+    recipeApi.getBySlug(slug, accessToken).then((result) => {
+      if (active) setState({ status: 'success', recipe: result.recipe, error: null });
+    }).catch((error) => {
+      if (active) setState({ status: error.code === 'RECIPE_NOT_FOUND' ? 'not-found' : 'error', recipe: null, error });
+    });
+    return () => { active = false; };
+  }, [accessToken, slug, retry]);
 
   useEffect(() => {
     if (!imageFile) { setImagePreview(''); return undefined; }
@@ -194,42 +204,46 @@ export function RecipeDetailPage() {
       .catch(() => setRelated([]));
   }, [categoryId, recipeId]);
 
+  const recipeForSeo = state.recipe;
+  const isIndexableRecipe = Boolean(
+    state.status === 'success'
+    && recipeForSeo
+    && recipeForSeo.status === 'PUBLISHED'
+    && recipeForSeo.visibility === 'PUBLIC'
+    && !recipeForSeo.hiddenAt
+    && !recipeForSeo.deletedAt,
+  );
+  const seoRating = recipeForSeo && ratingSummary?.recipeId === recipeForSeo.id
+    ? ratingSummary
+    : undefined;
+
   const jsonLd = useMemo(() => {
-    const recipe = state.recipe;
-    if (!recipe) return null;
-    return {
-      '@context': 'https://schema.org',
-      '@type': 'Recipe',
-      name: recipe.title,
-      description: recipe.description || undefined,
-      image: recipe.coverImage?.secureUrl ? [recipe.coverImage.secureUrl] : undefined,
-      author: { '@type': 'Person', name: displayName(recipe.author) },
-      datePublished: recipe.publishedAt || undefined,
-      dateModified: recipe.updatedAt || undefined,
-      recipeYield: recipe.servings ? `${recipe.servings} phần` : undefined,
-      prepTime: recipe.prepTimeMinutes != null ? `PT${recipe.prepTimeMinutes}M` : undefined,
-      cookTime: recipe.cookTimeMinutes != null ? `PT${recipe.cookTimeMinutes}M` : undefined,
-      totalTime: recipe.totalTimeMinutes != null ? `PT${recipe.totalTimeMinutes}M` : undefined,
-      recipeCategory: recipe.category?.name || undefined,
-      keywords: recipe.tags?.map((item) => item.tag.name).join(', ') || undefined,
-      recipeIngredient: recipe.ingredients?.map((item) => [item.quantity, item.unit, item.displayName].filter(Boolean).join(' ')) || [],
-      recipeInstructions: recipe.steps?.map((step) => ({ '@type': 'HowToStep', text: step.instruction })) || [],
-    };
-  }, [state.recipe]);
+    if (!isIndexableRecipe || !recipeForSeo) return null;
+    return buildRecipeJsonLd({
+      recipe: recipeForSeo,
+      origin: window.location.origin,
+      authorName: displayName(recipeForSeo.author),
+      locale,
+      ratingSummary: seoRating,
+    });
+  }, [isIndexableRecipe, locale, recipeForSeo, seoRating]);
 
   useDocumentMeta({
-    title: state.recipe ? `${state.recipe.title} | Bếp Nhà` : 'Công thức | Bếp Nhà',
-    description: state.recipe?.description || 'Công thức nấu ăn từ cộng đồng Bếp Nhà.',
-    url: window.location.href,
-    image: state.recipe?.coverImage?.secureUrl,
+    title: recipeForSeo ? `${recipeForSeo.title} | Bếp Nhà` : 'Công thức | Bếp Nhà',
+    description: recipeForSeo?.description || 'Công thức nấu ăn từ cộng đồng Bếp Nhà.',
+    url: recipeForSeo
+      ? `${window.location.origin}/cong-thuc/${encodeURIComponent(recipeForSeo.slug)}`
+      : `${window.location.origin}${location.pathname}`,
+    image: recipeForSeo?.coverImage?.secureUrl,
+    imageAlt: recipeForSeo ? `Ảnh món ${recipeForSeo.title}` : undefined,
     type: 'article',
     jsonLd,
-    noindex: Boolean(state.recipe && state.recipe.status !== 'PUBLISHED'),
+    noindex: !isIndexableRecipe,
   });
 
   if (state.status === 'loading') return <LoadingState label="Đang tải công thức..." />;
   if (state.status === 'not-found') return <NotFoundState />;
-  if (state.status === 'error') return <ErrorState error={state.error} onRetry={load} />;
+  if (state.status === 'error') return <ErrorState error={state.error} onRetry={() => setRetry((value) => value + 1)} />;
 
   const { recipe } = state;
   const isAuthor = user?.id === recipe.authorId;
@@ -244,7 +258,7 @@ export function RecipeDetailPage() {
 
   const shareRecipe = async () => {
     const url = window.location.href;
-    const shareData = { title: recipe.title, text: recipe.description || 'Công thức từ Bếp Nhà', url };
+    const shareData = { title: recipe.title, text: recipe.description || __translateUiText('Công thức từ Bếp Nhà'), url };
     try {
       if (navigator.share) await navigator.share(shareData);
       else {
@@ -430,7 +444,7 @@ export function RecipeDetailPage() {
 
   return (
     <article className="recipe-detail">
-      <nav className="breadcrumb" aria-label="Breadcrumb">
+      <nav className="breadcrumb" aria-label={__translateUiText("Đường dẫn")}>
         <Link to="/trang-chu">{__translateUiText("Trang chủ")}</Link>
         <Icon name="chevron-right" size={13} />
         <Link to="/cong-thuc">{__translateUiText("Công thức")}</Link>
@@ -460,7 +474,8 @@ export function RecipeDetailPage() {
               <Link className="detail-author-name" to={`/nguoi-dung/${recipe.author?.username}`}>{__translateUiValue((displayName(recipe.author)))}</Link>
               <span>
                 {__translateUiValue((recipe.publishedAt ? `Đăng ${formatDate(recipe.publishedAt)}` : 'Chưa xuất bản'))}
-                {__translateUiValue((' · '))}{__translateUiValue((recipe.viewCount ?? 0))}{__translateUiText(" lượt xem\n              ")}</span>
+                {' · '}{__translateUiValue((`${recipe.viewCount ?? 0} lượt xem`))}
+              </span>
             </div>
           </div>
 
@@ -484,7 +499,7 @@ export function RecipeDetailPage() {
           <button className="secondary-button" type="button" onClick={shareRecipe}>
             <Icon name="external" size={16} />{__translateUiText("Chia sẻ\n          ")}</button>
           <button className="secondary-button" type="button" onClick={() => window.print()}>
-            <Icon name="book" size={16} />In
+            <Icon name="book" size={16} />{__translateUiText("In")}
           </button>
           {isCommunityOpen && accessToken && collections.length > 0 && (
             <select className="collection-select" value={collectionId} onChange={(event) => changeCollection(event.target.value)} aria-label={__translateUiText("Bộ sưu tập lưu công thức")}>
@@ -513,9 +528,9 @@ export function RecipeDetailPage() {
         <div><Icon name="clock" size={19} /><span><strong>{__translateUiValue((recipe.prepTimeMinutes ?? '—'))}</strong><small>{__translateUiText("phút chuẩn bị")}</small></span></div>
         <div><Icon name="flame" size={19} /><span><strong>{__translateUiValue((recipe.cookTimeMinutes ?? '—'))}</strong><small>{__translateUiText("phút nấu")}</small></span></div>
         <div><Icon name="clock" size={19} /><span><strong>{__translateUiValue((recipe.totalTimeMinutes ?? '—'))}</strong><small>{__translateUiText("phút tổng")}</small></span></div>
-        <div><Icon name="users" size={19} /><span><strong>{__translateUiValue((recipe.servings ?? '—'))}</strong><small>{__translateUiText("khẩu phần")}</small></span></div>
+        <div><Icon name="users" size={19} /><span><strong>{__translateUiValue((recipe.servings ?? '—'))}</strong><small>{localizeUnit(recipe.servings, 'khẩu phần')}</small></span></div>
         <div><Icon name="chef" size={19} /><span><strong>{__translateUiValue((DIFFICULTY_LABELS[recipe.difficulty] || 'Dễ'))}</strong><small>{__translateUiText("độ khó")}</small></span></div>
-        <div><Icon name="heart" size={19} /><span><strong>{__translateUiValue((recipe.saveCount ?? 0))}</strong><small>{__translateUiText("lượt lưu")}</small></span></div>
+        <div><Icon name="heart" size={19} /><span><strong>{__translateUiValue((recipe.saveCount ?? 0))}</strong><small>{localizeUnit(recipe.saveCount ?? 0, 'lượt lưu')}</small></span></div>
         <div>
           <Icon name="star" size={19} />
           <span>
@@ -554,7 +569,7 @@ export function RecipeDetailPage() {
             <h2>{__translateUiText("Nguyên liệu")}</h2>
             <div className="serving-control">
               <button className="icon-button" type="button" aria-label={__translateUiText("Giảm khẩu phần")} onClick={() => setServings((current) => Math.max(1, current - 1))}>{__translateUiText("−")}</button>
-              <span>{__translateUiValue((servings))}{__translateUiText(" phần")}</span>
+              <span>{__translateUiValue((`${servings} phần`))}</span>
               <button className="icon-button" type="button" aria-label={__translateUiText("Tăng khẩu phần")} onClick={() => setServings((current) => current + 1)}>+</button>
               {recipe.servings && servings !== recipe.servings && <button className="text-button" type="button" onClick={() => setServings(recipe.servings)}>{__translateUiText("Đặt lại")}</button>}
             </div>
@@ -586,7 +601,7 @@ export function RecipeDetailPage() {
                 <span className="step-number">{__translateUiValue((step.stepNumber))}</span>
                 <div>
                   <p>{__translateUiValue((step.instruction))}</p>
-                  {step.durationMinutes != null && <small><Icon name="clock" size={14} />{__translateUiValue((step.durationMinutes))}{__translateUiText(" phút")}</small>}
+                  {step.durationMinutes != null && <small><Icon name="clock" size={14} />{__translateUiValue((`${step.durationMinutes} phút`))}</small>}
                 </div>
               </li>
             ))}

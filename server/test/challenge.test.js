@@ -130,6 +130,11 @@ test('active challenge accepts one public recipe per member and blocks duplicate
   assert.equal(detail.status, 200);
   assert.equal(detail.body.data.challenge.entryCount, 1);
   assert.equal(detail.body.data.challenge.entries.length, 1);
+
+  await prisma.recipe.update({ where: { id: recipe.id }, data: { visibility: 'PRIVATE' } });
+  const updated = await request(app).get(`/api/v1/challenges/${challenge.id}`).expect(200);
+  assert.equal(updated.body.data.challenge.entryCount, 0);
+  assert.deepEqual(updated.body.data.challenge.entries, []);
 });
 
 test('ended or draft challenges do not accept entries', async () => {

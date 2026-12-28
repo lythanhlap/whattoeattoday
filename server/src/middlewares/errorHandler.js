@@ -1,5 +1,5 @@
-export function notFoundHandler(request, _response, next) {
-  const error = new Error(`Route not found: ${request.method} ${request.originalUrl}`);
+export function notFoundHandler(_request, _response, next) {
+  const error = new Error('Route not found');
   error.statusCode = 404;
   error.code = 'ROUTE_NOT_FOUND';
   next(error);
@@ -13,7 +13,8 @@ export function errorHandler(error, request, response, next) {
   void next;
 
   if (isServerError) {
-    console.error(`[server-error] ${request.method} ${request.originalUrl}`, error);
+    const code = /^[A-Z][A-Z0-9_]{0,63}$/.test(error.code ?? '') ? error.code : 'INTERNAL_SERVER_ERROR';
+    console.error('[server-error]', { method: request.method, route: request.route?.path, statusCode, code });
   }
 
   response.status(statusCode).json({
@@ -30,7 +31,7 @@ export function errorHandler(error, request, response, next) {
         : isServerError
           ? 'Internal server error'
           : error.message,
-      ...(error.details ? { details: error.details } : {}),
+      ...(!isServerError && error.details ? { details: error.details } : {}),
     },
   });
 }

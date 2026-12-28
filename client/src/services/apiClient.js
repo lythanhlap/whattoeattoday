@@ -37,12 +37,31 @@ export async function apiRequest(path, options = {}) {
   return includeMeta ? payload : payload?.data;
 }
 
+export const cookingAssistantApi = {
+  realtime: (input, signal, accessToken) => apiRequest('/cooking-assistant/realtime', {
+    method: 'POST', signal, accessToken, body: JSON.stringify(input),
+  }),
+  event: (input) => apiRequest('/cooking-assistant/events', {
+    method: 'POST', body: JSON.stringify(input), keepalive: true,
+  }).catch(() => {}),
+  capabilities: (signal) => apiRequest('/cooking-assistant/capabilities', { signal }),
+  turn: (input, signal) => apiRequest('/cooking-assistant/turns', {
+    method: 'POST', body: JSON.stringify(input), signal, includeMeta: true,
+  }),
+};
+
+function requestAuthCookie(path, options) {
+  const send = () => apiRequest(path, { method: 'POST', ...options });
+  const locks = globalThis.navigator?.locks;
+  return locks ? locks.request(`bepnha:auth-cookie:${API_BASE_URL}`, send) : send();
+}
+
 export const authApi = {
-  register: (input) => apiRequest('/auth/register', { method: 'POST', body: JSON.stringify(input) }),
-  login: (input) => apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(input) }),
-  refresh: () => apiRequest('/auth/refresh', { method: 'POST' }),
-  logout: () => apiRequest('/auth/logout', { method: 'POST' }),
-  logoutAll: (accessToken) => apiRequest('/auth/logout-all', { method: 'POST', accessToken }),
+  register: (input) => requestAuthCookie('/auth/register', { body: JSON.stringify(input) }),
+  login: (input) => requestAuthCookie('/auth/login', { body: JSON.stringify(input) }),
+  refresh: () => requestAuthCookie('/auth/refresh'),
+  logout: () => requestAuthCookie('/auth/logout'),
+  logoutAll: (accessToken) => requestAuthCookie('/auth/logout-all', { accessToken }),
   me: (accessToken) => apiRequest('/auth/me', { accessToken }),
   changePassword: (input, accessToken) => apiRequest('/auth/change-password', { method: 'POST', accessToken, body: JSON.stringify(input) }),
 };
@@ -86,12 +105,25 @@ export const taxonomyApi = {
 };
 
 export const recipeFinderApi = {
-  pantry: ({ items = [], staples = true, maxMissing, page = 1, limit = 12 } = {}) => {
+  pantry: ({ items = [], staples = true, maxMissing, page = 1, limit = 12, signal } = {}) => {
     const params = new URLSearchParams({ items: items.join(','), page: String(page), limit: String(limit) });
     if (!staples) params.set('staples', 'false');
     if (maxMissing !== undefined && maxMissing !== null) params.set('maxMissing', String(maxMissing));
-    return apiRequest(`/recipes/pantry?${params.toString()}`, { includeMeta: true });
+    return apiRequest(`/recipes/pantry?${params.toString()}`, { includeMeta: true, signal });
   },
+  pantryMeals: ({ items, staples, maxMissing, signal }) => {
+    const params = new URLSearchParams({ items });
+    if (!staples) params.set('staples', 'false');
+    if (maxMissing !== undefined) params.set('maxMissing', String(maxMissing));
+    return apiRequest(`/recipes/pantry/meals?${params.toString()}`, { signal });
+  },
+  pantryAnalysisCapabilities: (signal) => apiRequest('/recipes/pantry/analysis-capabilities', { signal }),
+  analyzePantryImage: (image, signal) => apiRequest('/recipes/pantry/analyze-image', {
+    method: 'POST',
+    body: image,
+    headers: { 'Content-Type': 'image/jpeg' },
+    signal,
+  }),
   random: ({ maxTime, categoryId, diet, exclude = [] } = {}) => {
     const params = new URLSearchParams();
     if (maxTime) params.set('maxTime', String(maxTime));

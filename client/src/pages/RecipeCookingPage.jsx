@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext.jsx';
 import { recipeApi } from '../services/apiClient.js';
@@ -12,20 +12,23 @@ export function RecipeCookingPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { accessToken } = useAuth();
+  const { accessToken, user, isLoading } = useAuth();
   const [state, setState] = useState({ status: 'loading', recipe: null, error: null });
 
-  const load = useCallback(async () => {
+  const [retry, setRetry] = useState(0);
+  const owner = user?.id ?? 'guest';
+  useEffect(() => {
+    if (isLoading) return;
+    let cancelled = false;
     setState({ status: 'loading', recipe: null, error: null });
-    try {
-      const result = await recipeApi.getBySlug(slug, accessToken);
-      setState({ status: 'success', recipe: result.recipe, error: null });
-    } catch (error) {
-      setState({ status: error.code === 'RECIPE_NOT_FOUND' ? 'not-found' : 'error', recipe: null, error });
-    }
-  }, [accessToken, slug]);
-
-  useEffect(() => { load(); }, [load]);
+    recipeApi.getBySlug(slug, accessToken).then(result => {
+      if (!cancelled) setState({ status: 'success', recipe: result.recipe, error: null, owner, slug });
+    }).catch(error => {
+      if (!cancelled) setState({ status: error.code === 'RECIPE_NOT_FOUND' ? 'not-found' : 'error',
+        recipe: null, error, owner, slug });
+    });
+    return () => { cancelled = true; };
+  }, [accessToken, slug, isLoading, owner, retry]);
 
   useEffect(() => {
     document.body.classList.add('cook-mode-active');
@@ -45,7 +48,7 @@ export function RecipeCookingPage() {
     navigate(target ? `/cong-thuc/${target}` : '/cong-thuc');
   };
 
-  if (state.status === 'loading') {
+  if (isLoading || state.owner !== owner || state.slug !== slug || state.status === 'loading') {
     return (
       <div className="cook-route">
         <LoadingState label={__translateUiText('Đang chuẩn bị căn bếp...')} />
@@ -65,7 +68,7 @@ export function RecipeCookingPage() {
   if (state.status === 'error') {
     return (
       <div className="cook-route">
-        <ErrorState error={state.error} onRetry={load} />
+        <ErrorState error={state.error} onRetry={() => setRetry(value => value + 1)} />
         <Link className="primary-button button-link" to="/cong-thuc">{__translateUiText('Về danh sách công thức')}</Link>
       </div>
     );
@@ -86,7 +89,7 @@ export function RecipeCookingPage() {
   }
 
   const requestedServings = Number(location.state?.servings);
-  const servings = Number.isFinite(requestedServings) && requestedServings > 0
+  const servings = Number.isInteger(requestedServings) && requestedServings > 0
     ? requestedServings
     : (recipe.servings || 1);
 
@@ -100,6 +103,9 @@ export function RecipeCookingPage() {
 
   return (
     <CookingStage
+      key={`${recipe.id}:${user?.id ?? "guest"}`}
+      owner={user?.id}
+      assistant={location.state?.assistant === true}
       recipe={recipe}
       servings={servings}
       isAuthenticated={Boolean(accessToken)}
