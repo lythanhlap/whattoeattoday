@@ -1,5 +1,5 @@
-import { getIntlLocale, localizeText as __translateUiText, localizeValue as __translateUiValue } from '../lib/locale.js';
-import { useCallback, useEffect, useState } from 'react';
+import { getIntlLocale, localizeText as __translateUiText, localizeUnit, localizeValue as __translateUiValue, useLocale } from '../lib/locale.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { RecipeCard } from '../features/recipes/RecipeCard.jsx';
 import { TonightPicker } from '../features/recipes/TonightPicker.jsx';
@@ -7,6 +7,7 @@ import { SkeletonGrid } from '../features/recipes/RecipeStates.jsx';
 import { challengeApi, discoveryApi, recipeApi, taxonomyApi, bannerApi } from '../services/apiClient.js';
 import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 import { optimizedImageUrl } from '../utils/image.js';
+import { buildWebsiteJsonLd } from '../utils/seo.js';
 import { Icon } from '../components/Icon.jsx';
 import { revealClass, useCountUp, usePointerParallax, useReveal } from '../lib/useMotion.js';
 
@@ -130,7 +131,7 @@ function BannerCard({ banner }) {
       <span className="banner-copy">
         <strong>{__translateUiValue((banner.title))}</strong>
         {banner.subtitle && <span>{__translateUiValue((banner.subtitle))}</span>}
-        {banner.linkUrl && <span className="banner-more">Xem ngay<Icon name="arrow-right" size={15} /></span>}
+        {banner.linkUrl && <span className="banner-more">{__translateUiText("Xem ngay")}<Icon name="arrow-right" size={15} /></span>}
       </span>
     </>
   );
@@ -170,6 +171,7 @@ function formatDate(value, style = 'short') {
 }
 
 export function HomePage() {
+  const { locale } = useLocale();
   const navigate = useNavigate();
   const location = useLocation();
   const challenges = useSection(ActiveChallengeLoader);
@@ -185,10 +187,25 @@ export function HomePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const parallax = usePointerParallax();
 
+  const spotlight = featured.items[0] || latest.items[0] || null;
+  const spotlightCover = optimizedImageUrl(spotlight?.coverImage?.secureUrl, { width: 900, height: 1000 });
+  const secondary = featured.items[1] || latest.items[1] || null;
+  const secondaryCover = optimizedImageUrl(secondary?.coverImage?.secureUrl, { width: 360, height: 280 });
+
+  const homeDescription = 'Khám phá công thức món Việt, món chay, eat clean và chia sẻ món ngon của riêng bạn.';
+  const websiteJsonLd = useMemo(
+    () => buildWebsiteJsonLd({ origin: window.location.origin, locale, description: homeDescription }),
+    [locale],
+  );
+
   useDocumentMeta({
     title: 'Bếp Nhà — Cộng đồng công thức nấu ăn',
-    description: 'Khám phá công thức món Việt, món chay, eat clean và chia sẻ món ngon của riêng bạn.',
+    description: homeDescription,
+    keywords: 'công thức nấu ăn, món Việt, món chay, eat clean, nấu ăn tại nhà, Bếp Nhà',
     url: `${window.location.origin}/trang-chu`,
+    image: spotlight?.coverImage?.secureUrl,
+    imageAlt: spotlight ? `Ảnh món ${spotlight.title}` : undefined,
+    jsonLd: websiteJsonLd,
   });
 
   // Sections above the target load after the first render and push it down,
@@ -212,11 +229,6 @@ export function HomePage() {
     event.preventDefault();
     navigate(searchTerm.trim() ? `/cong-thuc?q=${encodeURIComponent(searchTerm.trim())}` : '/cong-thuc');
   };
-
-  const spotlight = featured.items[0] || latest.items[0] || null;
-  const spotlightCover = optimizedImageUrl(spotlight?.coverImage?.secureUrl, { width: 900, height: 1000 });
-  const secondary = featured.items[1] || latest.items[1] || null;
-  const secondaryCover = optimizedImageUrl(secondary?.coverImage?.secureUrl, { width: 360, height: 280 });
 
   return (
     <div className="home-page">
@@ -265,9 +277,9 @@ export function HomePage() {
           </div>
 
           <dl className="hero-stats">
-            <CountUpStat label={__translateUiText("Công thức")} value={latest.meta?.total ?? '—'} />
-            <CountUpStat label={__translateUiText("Thử thách")} value={challenges.meta?.total ?? '—'} />
-            <CountUpStat label={__translateUiText("Món chay")} value={vegetarian.meta?.total ?? '—'} />
+            <CountUpStat label={localizeUnit(latest.meta?.total, 'Công thức')} value={latest.meta?.total ?? '—'} />
+            <CountUpStat label={localizeUnit(challenges.meta?.total, 'Thử thách')} value={challenges.meta?.total ?? '—'} />
+            <CountUpStat label={localizeUnit(vegetarian.meta?.total, 'Món chay')} value={vegetarian.meta?.total ?? '—'} />
           </dl>
         </div>
 
@@ -397,7 +409,7 @@ export function HomePage() {
                   <p>{__translateUiValue((challenge.description || 'Gửi công thức public của bạn để tham gia.'))}</p>
                   <div className="challenge-meta">
                     <span><Icon name="calendar" size={15} />{__translateUiValue((formatDate(challenge.endsAt)))}</span>
-                    <span><Icon name="users" size={15} />{__translateUiValue((challenge.entryCount))}{__translateUiText(" bài dự thi")}</span>
+                    <span><Icon name="users" size={15} />{__translateUiValue((`${challenge.entryCount} bài dự thi`))}</span>
                   </div>
                 </div>
               </article>

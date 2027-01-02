@@ -42,7 +42,7 @@ export function ErrorState({ error, onRetry }) {
   // 400/422 mean the URL itself is malformed, so retrying cannot help.
   const badLink = error?.status === 400 || error?.status === 404 || error?.status === 422;
   // Server messages are written for API consumers; only surface them for unexpected failures.
-  const serverMessage = error?.message && (!error?.status || error.status >= 500) ? error.message : null;
+  const serverMessage = error?.message && Number.isFinite(error?.status) && error.status >= 500 ? error.message : null;
   return (
     <div className="error-state" role="alert">
       <span className="state-icon state-icon-error" aria-hidden="true">

@@ -1,11 +1,12 @@
 import { prisma } from '../lib/prisma.js';
+import { publicRecipeWhere } from '../utils/recipeVisibility.js';
 import { createNotification } from './notificationService.js';
 
 function failure(message, code, statusCode) { const error = new Error(message); error.code = code; error.statusCode = statusCode; return error; }
 const author = { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true } } };
 
 async function publicRecipe(recipeId) {
-  const recipe = await prisma.recipe.findFirst({ where: { id: recipeId, status: 'PUBLISHED', visibility: 'PUBLIC', deletedAt: null, hiddenAt: null, author: { status: 'ACTIVE', deletedAt: null } }, select: { id: true, title: true, slug: true, authorId: true } });
+  const recipe = await prisma.recipe.findFirst({ where: { id: recipeId, ...publicRecipeWhere }, select: { id: true, title: true, slug: true, authorId: true } });
   if (!recipe) throw failure('Recipe not found', 'RECIPE_NOT_FOUND', 404);
   return recipe;
 }
@@ -23,7 +24,7 @@ async function activeParent(recipeId, parentId) {
 export async function listComments(recipeId) {
   await publicRecipe(recipeId);
   const comments = await prisma.comment.findMany({
-    where: { recipeId, status: 'ACTIVE', deletedAt: null, author: { status: 'ACTIVE', deletedAt: null } },
+    where: { recipeId, status: 'ACTIVE', deletedAt: null, author: { status: 'ACTIVE', deletedAt: null }, recipe: publicRecipeWhere },
     orderBy: { createdAt: 'asc' },
     include: { author: { select: author } },
   });

@@ -12,6 +12,34 @@ const CONTENT_TABS = [
   { value: 'cooksnaps', label: 'Cooksnap' },
 ];
 
+const ROLE_OPTIONS = [
+  { value: 'USER', label: 'Thành viên' },
+  { value: 'EDITOR', label: 'Biên tập viên' },
+  { value: 'MODERATOR', label: 'Kiểm duyệt viên' },
+  { value: 'ADMIN', label: 'Quản trị viên' },
+];
+
+const USER_STATUS_OPTIONS = [
+  { value: 'ACTIVE', label: 'Đang hoạt động' },
+  { value: 'PENDING', label: 'Chờ kích hoạt' },
+  { value: 'SUSPENDED', label: 'Đã khóa' },
+  { value: 'DELETED', label: 'Đã xóa' },
+];
+
+const CONTENT_STATUS_LABELS = {
+  DRAFT: 'Bản nháp',
+  PENDING_REVIEW: 'Chờ duyệt',
+  PUBLISHED: 'Đã xuất bản',
+  REJECTED: 'Bị từ chối',
+  ARCHIVED: 'Đã lưu trữ',
+};
+
+const VISIBILITY_LABELS = {
+  PUBLIC: 'Công khai',
+  PRIVATE: 'Riêng tư',
+  UNLISTED: 'Không liệt kê',
+};
+
 function formatDate(value) {
   return value ? new Intl.DateTimeFormat(getIntlLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—';
 }
@@ -82,7 +110,7 @@ function AdminStats() {
     <div className="account-summary admin-summary">
       <div><span className="summary-label">{__translateUiText("Công thức")}</span><strong>{__translateUiValue((state.stats.recipes))}</strong></div>
       <div><span className="summary-label">{__translateUiText("Bình luận")}</span><strong>{__translateUiValue((state.stats.comments))}</strong></div>
-      <div><span className="summary-label">Cooksnap</span><strong>{__translateUiValue((state.stats.cooksnaps))}</strong></div>
+      <div><span className="summary-label">{__translateUiText("Cooksnap")}</span><strong>{__translateUiValue((state.stats.cooksnaps))}</strong></div>
       <div><span className="summary-label">{__translateUiText("Báo cáo mở")}</span><strong>{__translateUiValue((state.stats.openReports))}</strong></div>
     </div>
   );
@@ -144,9 +172,9 @@ function UserManager() {
               {state.users.map((user) => (
                 <tr key={user.id}>
                   <td><strong>{__translateUiValue((user.profile?.displayName || user.username))}</strong><small>@{__translateUiValue((user.username))}<br />{__translateUiValue((user.email))}</small></td>
-                  <td><select aria-label={__translateUiValue((`Vai trò của ${user.username}`))} value={user.role} disabled={workingId === user.id} onChange={(event) => update(user.id, { role: event.target.value })}><option>USER</option><option>EDITOR</option><option>MODERATOR</option><option>ADMIN</option></select></td>
+                  <td><select aria-label={__translateUiValue((`Vai trò của ${user.username}`))} value={user.role} disabled={workingId === user.id} onChange={(event) => update(user.id, { role: event.target.value })}>{ROLE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{__translateUiValue((option.label))}</option>)}</select></td>
                   <td>
-                    <select aria-label={__translateUiValue((`Trạng thái của ${user.username}`))} value={user.status} disabled={workingId === user.id} onChange={(event) => update(user.id, { status: event.target.value })}><option>ACTIVE</option><option>PENDING</option><option>SUSPENDED</option><option>DELETED</option></select>
+                    <select aria-label={__translateUiValue((`Trạng thái của ${user.username}`))} value={user.status} disabled={workingId === user.id} onChange={(event) => update(user.id, { status: event.target.value })}>{USER_STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{__translateUiValue((option.label))}</option>)}</select>
                     {user.status === 'SUSPENDED' && <small>{__translateUiValue((user.suspendedUntil ? `Khóa đến ${formatDate(user.suspendedUntil)}` : 'Khóa không thời hạn'))}</small>}
                     {user.status === 'SUSPENDED' && user.suspendedUntil && (
                       <button type="button" className="text-button" disabled={workingId === user.id} onClick={() => { if (window.confirm(__translateUiText('Khóa vĩnh viễn tài khoản này?'))) update(user.id, { status: 'SUSPENDED' }); }}>
@@ -239,7 +267,7 @@ function ContentManager() {
       </div>
       {message && <p className={message.type === 'error' ? 'form-error' : 'form-success'} role="status">{__translateUiValue((message.text))}</p>}
       <div className="admin-bulk-actions">
-        <span className="field-hint">{__translateUiText("Đã chọn ")}{__translateUiValue((selected.length))}{__translateUiText(" nội dung")}</span>
+        <span className="field-hint">{__translateUiValue((`Đã chọn ${selected.length} nội dung`))}</span>
         <div>
           <button className="secondary-button" type="button" disabled={working || selected.length === 0} onClick={() => act('HIDE')}>{__translateUiText("Ẩn đã chọn")}</button>
           <button className="secondary-button" type="button" disabled={working || selected.length === 0} onClick={() => act('RESTORE')}>{__translateUiText("Khôi phục")}</button>
@@ -263,7 +291,7 @@ function ContentManager() {
                     <td>
                       {type === 'recipes' ? <Link to={`/cong-thuc/${item.slug}`}><strong>{__translateUiValue((item.title))}</strong></Link> : <strong>{__translateUiValue((contentTitle(type, item)))}</strong>}
                       {type !== 'recipes' && item.recipe && <small><Link to={`/cong-thuc/${item.recipe.slug}`}>{__translateUiValue((item.recipe.title))}</Link></small>}
-                      <small>{__translateUiValue((type === 'recipes' ? `${item.status} · ${item.visibility}` : `Tạo ${formatDate(item.createdAt)}`))}{__translateUiValue((deleted ? ' · đã xóa mềm' : ''))}</small>
+                      <small>{type === 'recipes' ? `${__translateUiValue((CONTENT_STATUS_LABELS[item.status] || item.status))} · ${__translateUiValue((VISIBILITY_LABELS[item.visibility] || item.visibility))}` : __translateUiValue((`Tạo ${formatDate(item.createdAt)}`))}{__translateUiValue((deleted ? ' · đã xóa mềm' : ''))}</small>
                     </td>
                     <td><Link to={`/nguoi-dung/${item.author?.username}`}>@{__translateUiValue((item.author?.username))}</Link><small>{__translateUiValue((item.author?.profile?.displayName || '—'))}</small></td>
                     <td>
@@ -288,8 +316,8 @@ function ContentManager() {
       {state.meta && state.meta.totalPages > 1 && (
         <div className="pagination">
           <button className="secondary-button" type="button" disabled={page <= 1 || working} onClick={() => setPage((current) => current - 1)}>{__translateUiText("Trang trước")}</button>
-          <span>Trang {__translateUiValue((state.meta.page))}/{__translateUiValue((state.meta.totalPages))}{__translateUiText(" · ")}{__translateUiValue((state.meta.total))}{__translateUiText(" nội dung")}</span>
-          <button className="secondary-button" type="button" disabled={page >= state.meta.totalPages || working} onClick={() => setPage((current) => current + 1)}>Trang sau</button>
+          <span>{__translateUiText("Trang")} {__translateUiValue((state.meta.page))}/{__translateUiValue((state.meta.totalPages))} · {__translateUiValue((`${state.meta.total} nội dung`))}</span>
+          <button className="secondary-button" type="button" disabled={page >= state.meta.totalPages || working} onClick={() => setPage((current) => current + 1)}>{__translateUiText("Trang sau")}</button>
         </div>
       )}
     </div>

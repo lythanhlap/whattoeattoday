@@ -7,6 +7,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model CookingProviderUsage {
+  day   DateTime @id @db.Date
+  calls Int
+}
+
 enum UserRole {
   USER
   EDITOR
@@ -143,6 +148,7 @@ model UserProfile {
 model RefreshToken {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId     String    @db.Uuid
+  sessionId  String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tokenHash  String    @unique @db.VarChar(255)
   expiresAt  DateTime
   revokedAt  DateTime?
@@ -155,6 +161,7 @@ model RefreshToken {
 
   @@index([userId])
   @@index([userId, revokedAt])
+  @@index([userId, sessionId, revokedAt])
   @@index([expiresAt])
   @@index([revokedAt])
   @@map("refresh_tokens")
@@ -573,4 +580,11 @@ model RecipeRating {
   @@id([userId, recipeId])
   @@index([recipeId])
   @@map("recipe_ratings")
+}
+
+model PantryImageUsage {
+  day   DateTime @id @db.Date
+  calls Int
+
+  @@map("pantry_image_usage")
 }

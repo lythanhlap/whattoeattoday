@@ -1,12 +1,12 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
-import { isAvailable } from './bookmarkService.js';
+import { publicRecipeWhere, redactRecipeModeration } from '../utils/recipeVisibility.js';
+import { isAvailable, unavailableSavedRecipe } from './bookmarkService.js';
 
 function conflict() { const error = new Error('Collection name already exists'); error.code = 'COLLECTION_CONFLICT'; error.statusCode = 409; return error; }
 function notFound() { const error = new Error('Collection not found'); error.code = 'COLLECTION_NOT_FOUND'; error.statusCode = 404; return error; }
 
 const collectionInclude = { _count: { select: { bookmarks: true } }, coverImage: { select: { id: true, secureUrl: true, format: true } } };
-const publicRecipeWhere = { status: 'PUBLISHED', visibility: 'PUBLIC', deletedAt: null, hiddenAt: null, author: { status: 'ACTIVE', deletedAt: null } };
 
 function invalidCover() {
   const error = new Error('Cover image must be an uploaded media asset owned by the collection owner');
@@ -38,7 +38,7 @@ export async function listCollections(ownerId) {
 
 export async function getCollection(id, userId, userRole) {
   const isAdmin = userRole === 'ADMIN';
-  const base = await prisma.collection.findFirst({
+  const collection = await prisma.collection.findFirst({
     where: {
       id,
       ...(isAdmin ? {} : {
@@ -48,29 +48,29 @@ export async function getCollection(id, userId, userRole) {
         ],
       }),
     },
-    select: { ownerId: true },
-  });
-  if (!base) throw notFound();
-  const canViewAll = isAdmin || base.ownerId === userId;
-  const collection = await prisma.collection.findUnique({
-    where: { id },
     include: {
       owner: { select: { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true } } } },
       coverImage: { select: { id: true, secureUrl: true, format: true } },
       bookmarks: {
         orderBy: { createdAt: 'desc' },
-        where: canViewAll ? undefined : { recipe: publicRecipeWhere },
+        where: isAdmin ? undefined : {
+          OR: [{ recipe: publicRecipeWhere }, ...(userId ? [{ collection: { ownerId: userId } }] : [])],
+        },
         include: { recipe: { include: { category: true, author: { select: { id: true, username: true, status: true, deletedAt: true, profile: { select: { displayName: true } } } } } } },
       },
     },
   });
+  if (!collection) throw notFound();
+  const canViewUnavailable = isAdmin || collection.ownerId === userId;
   return {
     ...collection,
-    bookmarks: collection.bookmarks.map(({ recipe, ...bookmark }) => {
+    bookmarks: collection.bookmarks.flatMap(({ recipe, ...bookmark }) => {
       const available = isAvailable(recipe);
+      if (!available) return canViewUnavailable ? [{ ...bookmark, recipe: unavailableSavedRecipe(bookmark.recipeId) }] : [];
       const author = { ...recipe.author };
       delete author.deletedAt;
-      return { ...bookmark, recipe: { ...recipe, author, available } };
+      const visibleRecipe = isAdmin || recipe.authorId === userId ? recipe : redactRecipeModeration(recipe);
+      return [{ ...bookmark, recipe: { ...visibleRecipe, author, available } }];
     }),
   };
 }

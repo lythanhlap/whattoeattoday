@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
+import { lockRecipe } from '../utils/recipeLock.js';
 
 function serviceError(message, code, statusCode) {
   const error = new Error(message);
@@ -40,10 +41,6 @@ async function refreshRecipeRating(transaction, recipeId) {
     ) s
     WHERE r.id = ${recipeId}::uuid
   `);
-}
-
-async function lockRecipe(transaction, recipeId) {
-  await transaction.$queryRaw(Prisma.sql`SELECT id FROM recipes WHERE id = ${recipeId}::uuid FOR UPDATE`);
 }
 
 export async function getRatingSummary(recipeId, viewerId, client = prisma) {

@@ -53,8 +53,8 @@ export function validatePasswordChange(body = {}) {
   if (typeof body.currentPassword !== 'string' || body.currentPassword.length < 1) {
     errors.currentPassword = 'Current password is required';
   }
-  if (typeof body.newPassword !== 'string' || body.newPassword.length < 8 || body.newPassword.length > 72) {
-    errors.newPassword = 'New password must be 8 to 72 characters';
+  if (typeof body.newPassword !== 'string' || body.newPassword.length < 8 || Buffer.byteLength(body.newPassword, 'utf8') > 72) {
+    errors.newPassword = 'New password must be at least 8 characters and at most 72 UTF-8 bytes';
   }
   if (body.currentPassword && body.newPassword && body.currentPassword === body.newPassword) {
     errors.newPassword = 'New password must be different from the current password';

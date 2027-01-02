@@ -165,7 +165,7 @@ export function RecipeForm({ recipe, categories = [], tags = [], isSubmitting, s
       </div>
 
       <fieldset>
-        <legend>Tag</legend>
+        <legend>{__translateUiText("Thẻ")}</legend>
         <div className="tag-choices">
           {tags.length === 0 && <p className="field-hint">{__translateUiText("Chưa có tag nào.")}</p>}
           {tags.map((tag) => (

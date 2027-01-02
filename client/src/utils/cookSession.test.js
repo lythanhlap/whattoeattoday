@@ -9,6 +9,7 @@ import {
   isResumable,
   normalizeSession,
   normalizeTimer,
+  restoreContext,
 } from './cookSession.js';
 import { TIMER_STATUS } from './cookTimer.js';
 
@@ -116,4 +117,33 @@ test('isResumable and hasCookProgress recognise real progress only', () => {
   const finished = { ...withStep, finishedAt: NOW };
   assert.equal(isResumable(finished), false);
   assert.equal(hasCookProgress(finished), false);
+});
+
+test('v2 keeps first-step customizations isolated and resets them for a changed recipe or v1', () => {
+  const recipe = { id: 'recipe-1', updatedAt: 'today', steps: [{}, {}], ingredients: [{ id: 'onion' }] };
+  const saved = storedSession({ stepIndex: 0, completedSteps: [], recipeUpdatedAt: 'today',
+    servings: 6, omittedIngredientIds: ['onion', 'unknown', 'onion'] });
+  const restored = restoreContext(saved, recipe, 3, NOW);
+  assert.equal(restored.session.servings, 6);
+  assert.deepEqual(restored.session.omittedIngredientIds, ['onion']);
+  assert.ok(hasCookProgress(restored.session));
+  assert.notEqual(cookSessionKey(recipe.id, 'a'), cookSessionKey(recipe.id, 'b'));
+  assert.notEqual(cookSessionKey(recipe.id), cookSessionKey(recipe.id, 'a'));
+  for (const patch of [{ version: 1 }, { recipeUpdatedAt: 'yesterday' }]) {
+    const result = restoreContext({ ...saved, ...patch, stepIndex: 1,
+      timer: { targetAt: NOW - 1, durationSeconds: 300 } }, recipe, 3, NOW);
+    assert.equal(result.session.timer.status, 'done');
+    assert.equal(result.session.servings, 3);
+    assert.deepEqual(result.session.omittedIngredientIds, []);
+  }
+});
+
+test('TC27 v1 is rejected after twelve hours and a new recipe detaches old timers', () => {
+  const recipe = { id: 'recipe-1', updatedAt: 'new', steps: [{ stepNumber: 1 }], ingredients: [] };
+  assert.equal(restoreContext(storedSession({ version: 1, updatedAt: NOW - SESSION_TTL_MS - 1 }), recipe, 2, NOW), null);
+  const timer = { stepNumber: 1, targetAt: NOW + 60000, durationSeconds: 60, label: 'Step 1' };
+  const { session } = restoreContext(storedSession({ recipeUpdatedAt: 'old', timer }), recipe, 2, NOW);
+  assert.equal(session.timer.stepNumber, null);
+  assert.equal(session.timer.targetAt, timer.targetAt);
+  assert.equal(session.stepIndex, 0);
 });

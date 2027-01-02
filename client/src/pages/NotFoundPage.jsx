@@ -1,7 +1,9 @@
 import { localizeText as __translateUiText } from '../lib/locale.js';
 import { Link } from 'react-router-dom';
+import { useDocumentMeta } from '../lib/useDocumentMeta.js';
 
 export function NotFoundPage() {
+  useDocumentMeta({ title: 'Không tìm thấy trang | Bếp Nhà', noindex: true });
   return (
     <section className="page-section" aria-labelledby="not-found-title">
       <p className="eyebrow">404</p>

@@ -13,9 +13,8 @@ import { currentUserSelect, toUserDto } from '../utils/userDto.js';
 import { reactivateIfExpired } from './accountStatusService.js';
 
 const INVALID_CREDENTIALS = 'Invalid email/username or password';
-// Compared against even when the account is missing so response time does not
-// reveal whether an email or username exists.
-const DUMMY_PASSWORD_HASH = '$2b$10$l4VaO9DVKvOKCv.fyQm/h.baLp9BnWNKYHDCepr7/QM.TIOYVVUUy';
+// Use the same bcrypt cost as real accounts when a lookup finds no user.
+const DUMMY_PASSWORD_HASH = '$2b$12$l4VaO9DVKvOKCv.fyQm/h.baLp9BnWNKYHDCepr7/QM.TIOYVVUUy';
 
 function authError() {
   const error = new Error(INVALID_CREDENTIALS);
@@ -25,20 +24,32 @@ function authError() {
 }
 
 function assertActiveUser(user) {
-  if (!user || user.deletedAt || user.status === 'SUSPENDED' || user.status === 'DELETED') {
+  if (!user || user.deletedAt || user.status !== 'ACTIVE') {
     throw authError();
   }
 }
 
-async function persistRefreshToken(userId, refreshToken, metadata, transaction = prisma) {
+async function persistRefreshToken(userId, refreshToken, metadata, transaction, sessionId) {
   return transaction.refreshToken.create({
     data: {
       userId,
+      sessionId,
       tokenHash: hashToken(refreshToken),
       expiresAt: getRefreshExpiryDate(refreshToken),
       userAgent: metadata.userAgent,
       ipAddress: metadata.ipAddress,
     },
+  });
+}
+
+async function lockSessionOwner(transaction, userId) {
+  await transaction.$queryRaw(Prisma.sql`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`);
+}
+
+function revokeSessions(transaction, userId, sessionId) {
+  return transaction.refreshToken.updateMany({
+    where: { userId, sessionId, revokedAt: null },
+    data: { revokedAt: new Date() },
   });
 }
 
@@ -99,7 +110,11 @@ export async function login(input, metadata) {
   const accessToken = createAccessToken(user);
 
   await prisma.$transaction(async (transaction) => {
-    await transaction.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    const updated = await transaction.user.updateMany({
+      where: { id: user.id, deletedAt: null, status: user.status, passwordHash: user.passwordHash },
+      data: { lastLoginAt: new Date() },
+    });
+    if (!updated.count) throw authError();
     await persistRefreshToken(user.id, refreshToken, metadata, transaction);
   });
 
@@ -114,40 +129,47 @@ export async function refresh(rawToken, metadata) {
     throw authError();
   }
 
-  const tokenHash = hashToken(rawToken);
-  let storedToken = await prisma.refreshToken.findUnique({
-    where: { tokenHash },
-    include: { user: { select: { ...currentUserSelect, deletedAt: true, suspendedUntil: true } } },
+  const result = await prisma.$transaction(async (transaction) => {
+    await lockSessionOwner(transaction, payload.sub);
+    const stored = await transaction.refreshToken.findUnique({
+      where: { tokenHash: hashToken(rawToken) },
+      include: { user: { select: { ...currentUserSelect, deletedAt: true, suspendedUntil: true } } },
+    });
+    const now = new Date();
+    if (!stored || stored.userId !== payload.sub || stored.expiresAt <= now) return null;
+    if (stored.revokedAt) {
+      if (stored.lastUsedAt) await revokeSessions(transaction, stored.userId, stored.sessionId);
+      return null;
+    }
+
+    const user = await reactivateIfExpired(stored.user, transaction);
+    assertActiveUser(user);
+    await transaction.refreshToken.update({ where: { id: stored.id }, data: { revokedAt: now, lastUsedAt: now } });
+    const refreshToken = createRefreshToken(user);
+    await persistRefreshToken(user.id, refreshToken, metadata, transaction, stored.sessionId);
+    return { user: toUserDto(user), accessToken: createAccessToken(user), refreshToken };
   });
-
-  if (!storedToken || storedToken.userId !== payload.sub || storedToken.revokedAt || storedToken.expiresAt <= new Date()) {
-    throw authError();
-  }
-  storedToken = { ...storedToken, user: await reactivateIfExpired(storedToken.user) };
-  assertActiveUser(storedToken.user);
-
-  const nextRefreshToken = createRefreshToken(storedToken.user);
-  const nextAccessToken = createAccessToken(storedToken.user);
-  await prisma.$transaction(async (transaction) => {
-    await transaction.refreshToken.update({ where: { id: storedToken.id }, data: { revokedAt: new Date(), lastUsedAt: new Date() } });
-    await persistRefreshToken(storedToken.userId, nextRefreshToken, metadata, transaction);
-  });
-
-  return { user: toUserDto(storedToken.user), accessToken: nextAccessToken, refreshToken: nextRefreshToken };
+  if (!result) throw authError();
+  return result;
 }
 
 export async function logout(rawToken) {
   if (!rawToken) return;
-  await prisma.refreshToken.updateMany({
-    where: { tokenHash: hashToken(rawToken), revokedAt: null },
-    data: { revokedAt: new Date() },
+  await prisma.$transaction(async (transaction) => {
+    const stored = await transaction.refreshToken.findUnique({
+      where: { tokenHash: hashToken(rawToken) },
+      select: { userId: true, sessionId: true, expiresAt: true },
+    });
+    if (!stored || stored.expiresAt <= new Date()) return;
+    await lockSessionOwner(transaction, stored.userId);
+    await revokeSessions(transaction, stored.userId, stored.sessionId);
   });
 }
 
 export async function logoutAll(userId) {
-  const { count } = await prisma.refreshToken.updateMany({
-    where: { userId, revokedAt: null },
-    data: { revokedAt: new Date() },
+  const { count } = await prisma.$transaction(async (transaction) => {
+    await lockSessionOwner(transaction, userId);
+    return revokeSessions(transaction, userId);
   });
   return { revokedSessions: count };
 }

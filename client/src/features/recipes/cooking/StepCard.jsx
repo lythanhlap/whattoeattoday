@@ -16,7 +16,7 @@ export function StepCard({ step, direction = 'forward', totalSteps, headingRef }
         {step.durationMinutes > 0 && (
           <span className="cook-step-duration">
             <Icon name="clock" size={14} />
-            {__translateUiValue(step.durationMinutes)} {__translateUiText("phút")}
+            {__translateUiValue((`${step.durationMinutes} phút`))}
           </span>
         )}
       </div>

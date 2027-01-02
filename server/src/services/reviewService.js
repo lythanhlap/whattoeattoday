@@ -1,4 +1,5 @@
 import { prisma } from '../lib/prisma.js';
+import { lockRecipe } from '../utils/recipeLock.js';
 
 const reviewInclude = {
   author: { select: { id: true, username: true, profile: { select: { displayName: true, avatarUrl: true } } } },
@@ -51,22 +52,22 @@ export async function reviewRecipe(actorId, actorRole, recipeId, input) {
   const action = REVIEW_ACTIONS[input.action];
   if (!action) throw fail('Review action is invalid', 'REVIEW_ACTION_INVALID');
 
-  const recipe = await prisma.recipe.findUnique({
-    where: { id: recipeId },
-    include: { author: { select: { id: true } }, ingredients: { select: { id: true } }, steps: { select: { id: true } } },
-  });
-  if (!recipe || recipe.deletedAt) throw fail('Recipe not found', 'RECIPE_NOT_FOUND', 404);
-  if (!['PENDING_REVIEW', 'REJECTED', 'DRAFT'].includes(recipe.status)) {
-    throw fail('Recipe is not waiting for editorial review', 'RECIPE_REVIEW_INVALID_STATE', 409);
-  }
-  if (input.action === 'APPROVE') {
-    const complete = recipe.coverImageId && recipe.ingredients.length > 0 && recipe.steps.length > 0;
-    if (!complete) throw fail('Recipe needs a cover image, ingredients and steps before approval', 'RECIPE_INCOMPLETE');
-  }
-
-  const now = new Date();
   const note = input.note?.trim() || null;
   const updated = await prisma.$transaction(async (transaction) => {
+    await lockRecipe(transaction, recipeId);
+    const recipe = await transaction.recipe.findUnique({
+      where: { id: recipeId },
+      select: { authorId: true, status: true, deletedAt: true, coverImageId: true, _count: { select: { ingredients: true, steps: true } } },
+    });
+    if (!recipe || recipe.deletedAt) throw fail('Recipe not found', 'RECIPE_NOT_FOUND', 404);
+    if (!['PENDING_REVIEW', 'REJECTED', 'DRAFT'].includes(recipe.status)) {
+      throw fail('Recipe is not waiting for editorial review', 'RECIPE_REVIEW_INVALID_STATE', 409);
+    }
+    if (input.action === 'APPROVE' && !(recipe.coverImageId && recipe._count.ingredients && recipe._count.steps)) {
+      throw fail('Recipe needs a cover image, ingredients and steps before approval', 'RECIPE_INCOMPLETE');
+    }
+
+    const now = new Date();
     const saved = await transaction.recipe.update({
       where: { id: recipeId },
       data: {
